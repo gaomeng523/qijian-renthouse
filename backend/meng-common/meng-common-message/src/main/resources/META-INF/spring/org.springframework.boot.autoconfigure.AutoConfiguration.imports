@@ -1,0 +1,3 @@
+com.meng.mengcommonmessage.config.AliSmsConfig
+com.meng.mengcommonmessage.service.AliSmsService
+com.meng.mengcommonmessage.service.CaptchaService

@@ -1,0 +1,132 @@
+{
+  "pages": [
+    {
+      "path": "pages/home",
+      "style": {
+        "navigationBarTitleText": "栖间",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/favorites",
+      "style": {
+        "navigationBarTitleText": "收藏"
+      }
+    },
+    {
+      "path": "pages/visits",
+      "style": {
+        "navigationBarTitleText": "预约"
+      }
+    },
+    {
+      "path": "pages/inbox",
+      "style": {
+        "navigationBarTitleText": "消息"
+      }
+    },
+    {
+      "path": "pages/mine",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/detail",
+      "style": {
+        "navigationBarTitleText": "房源详情"
+      }
+    },
+    {
+      "path": "pages/book",
+      "style": {
+        "navigationBarTitleText": "预约看房"
+      }
+    },
+    {
+      "path": "pages/login",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/chat",
+      "style": {
+        "navigationBarTitleText": "在线咨询"
+      }
+    },
+    {
+      "path": "pages/records",
+      "style": {
+        "navigationBarTitleText": "租赁服务"
+      }
+    },
+    {
+      "path": "pages/repair",
+      "style": {
+        "navigationBarTitleText": "提交工单"
+      }
+    },
+    {
+      "path": "pages/notice",
+      "style": {
+        "navigationBarTitleText": "通知中心"
+      }
+    },
+    {
+      "path": "pages/lease",
+      "style": {
+        "navigationBarTitleText": "确认租赁"
+      }
+    },
+    {
+      "path": "pages/profile",
+      "style": {
+        "navigationBarTitleText": "资料设置"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#fffefa",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7f5"
+  },
+  "tabBar": {
+    "color": "#71827e",
+    "selectedColor": "#008572",
+    "backgroundColor": "#fffefa",
+    "borderStyle": "white",
+    "list": [
+      {
+        "text": "找房",
+        "pagePath": "pages/home",
+        "iconPath": "static/0.png",
+        "selectedIconPath": "static/0s.png"
+      },
+      {
+        "text": "收藏",
+        "pagePath": "pages/favorites",
+        "iconPath": "static/1.png",
+        "selectedIconPath": "static/1s.png"
+      },
+      {
+        "text": "预约",
+        "pagePath": "pages/visits",
+        "iconPath": "static/2.png",
+        "selectedIconPath": "static/2s.png"
+      },
+      {
+        "text": "消息",
+        "pagePath": "pages/inbox",
+        "iconPath": "static/3.png",
+        "selectedIconPath": "static/3s.png"
+      },
+      {
+        "text": "我的",
+        "pagePath": "pages/mine",
+        "iconPath": "static/4.png",
+        "selectedIconPath": "static/4s.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+name: qijian-trial
+
+x-common: &base
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "8m", max-file: "3"}
+
+x-java: &java
+  <<: *base
+  image: eclipse-temurin:17-jre
+  mem_limit: 396m
+  environment:
+    TZ: Asia/Shanghai
+    ADMIN_AES_KEY: ${ADMIN_AES_KEY:?}
+    QIJIAN_JWT_SECRET: ${QIJIAN_JWT_SECRET:?}
+    NACOS_ADDR: nacos:8848
+    RUN_ENV: dev
+    JAVA_TOOL_OPTIONS: -Xms48m -Xmx192m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8
+  command: ["java", "-jar", "/service.jar", "--sms.send-message=false"]
+  depends_on:
+    nacos: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    rabbit: {condition: service_healthy}
+
+services:
+  mysql:
+    <<: *base
+    image: mysql:8.0
+    mem_limit: 448m
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT:?}
+    command: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF", "--max-connections=60", "--mysqlx=OFF", "--skip-log-bin", "--character-set-server=utf8mb4"]
+    volumes:
+      - db:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -e 'SELECT sender_from FROM renthousejava_dev.chat_message LIMIT 0; SELECT 1 FROM renthousejava_dev.rent_trial_ready'"]
+      interval: 8s
+      timeout: 5s
+      retries: 30
+  redis:
+    <<: *base
+    image: redis:7.4-alpine
+    mem_limit: 96m
+    environment:
+      REDISCLI_AUTH: ${CACHE_PASS:?}
+    command: ["redis-server", "--maxmemory", "48mb", "--requirepass", "${CACHE_PASS:?}"]
+    volumes: ["cache:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 10s
+  rabbit:
+    <<: *base
+    image: rabbitmq:4-alpine
+    hostname: rabbit
+    mem_limit: 256m
+    environment:
+      RABBITMQ_DEFAULT_USER: qijian
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASS:?}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    volumes: ["queue:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "true </dev/tcp/127.0.0.1/5672"]
+      interval: 30s
+      timeout: 15s
+      retries: 8
+  nacos:
+    <<: *base
+    image: eclipse-temurin:17-jre
+    mem_limit: 460m
+    volumes: ["./nacos:/srv/nacos"]
+    command: ["java", "-Xms48m", "-Xmx256m", "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=2", "-Dnacos.standalone=true", "-Dnacos.home=/srv/nacos", "-jar", "/srv/nacos/nacos-server.jar", "--spring.config.additional-location=file:/srv/nacos/conf/", "--logging.config=file:/srv/nacos/conf/nacos-logback.xml"]
+    depends_on:
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true </dev/tcp/127.0.0.1/9848 && true </dev/tcp/127.0.0.1/8848"]
+      interval: 8s
+      retries: 25
+  gateway:
+    <<: *java
+    volumes: ["./jars/gateway.jar:/service.jar:ro"]
+  admin:
+    <<: *java
+    volumes: ["./jars/admin.jar:/service.jar:ro"]
+  portal:
+    <<: *java
+    volumes: ["./jars/portal.jar:/service.jar:ro"]
+  house:
+    <<: *java
+    volumes: ["./jars/house.jar:/service.jar:ro"]
+  chat:
+    <<: *java
+    volumes: ["./jars/chat.jar:/service.jar:ro"]
+  order:
+    <<: *java
+    volumes: ["./jars/order.jar:/service.jar:ro"]
+  web:
+    <<: *base
+    image: node:22-alpine
+    mem_limit: 96m
+    environment:
+      ADMIN_AES_KEY: ${ADMIN_AES_KEY:?}
+      GATEWAY: http://gateway:18080
+      PORT: 5189
+    command: ["node", "/app/server.mjs"]
+    volumes: ["./web:/app:ro"]
+    ports: ["127.0.0.1:25189:5189"]
+    depends_on: [gateway]
+volumes:
+  db:
+  queue:
+  cache:
