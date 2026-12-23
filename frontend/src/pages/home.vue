@@ -153,7 +153,20 @@ onPullDownRefresh(() => load());
         @confirm="load()"
       /><button class="primary" @tap="load()">搜索</button></view
     >
-    <view v-if="show" class="card"
+    <view class="advisory discover" @tap="go('ai')">
+      <image class="terrace" mode="aspectFit" src="/static/terrace.svg" />
+      <view class="row ask-ai"
+        ><image class="advisor-icon" src="/static/advisor.svg" /><view
+          ><view class="name">AI 找房<text class="enter"> ›</text></view
+          ><view class="sub">说说预算和偏好，帮你选房、比价</view></view
+        ></view
+      >
+      <view class="row shortcuts">
+        <text @tap.stop="go('ai?quick=rent')">近地铁整租</text>
+        <text @tap.stop="go('ai?quick=rule')">押金怎么退？</text></view
+      >
+    </view>
+    <view v-if="show" class="card filters"
       ><view class="chips"
         ><text
           class="chip"
@@ -191,7 +204,7 @@ onPullDownRefresh(() => load());
         >{{ list[0].regionName }}　/　{{ list[0].area }}㎡　/　¥{{ list[0].price }} 每月</view
       ></view
     >
-    <view class="line"
+    <view class="line sorting"
       ><view class="title">{{ featured ? '为你推荐' : '房源列表' }}</view
       ><picker
         :range="sorts"
@@ -258,14 +271,71 @@ onPullDownRefresh(() => load());
   </view>
 </template>
 <style scoped>
+.discover {
+  position: relative;
+  overflow: hidden;
+  margin: 20rpx 0 26rpx;
+  padding: 21rpx 24rpx;
+}
+.terrace {
+  position: absolute;
+  bottom: 0;
+  right: -16rpx;
+  width: 254rpx;
+  height: 164rpx;
+}
+.ask-ai,
+.shortcuts {
+  position: relative;
+}
+.enter {
+  margin-left: 6rpx;
+  color: #008572;
+}
+.advisor-icon {
+  width: 72rpx;
+  height: 72rpx;
+  filter: drop-shadow(0 6rpx 10rpx #00857230);
+}
+.shortcuts {
+  margin-top: 16rpx;
+  gap: 12rpx;
+}
+.shortcuts text,
+.sorting .sub {
+  background: #ffffffdb;
+  border: 1px solid #dcece4;
+  border-radius: 50rpx;
+  padding: 8rpx 19rpx;
+  font-size: 23rpx;
+}
 .search {
-  padding: 10rpx 10rpx 10rpx 28rpx;
-  background: #eff4f0;
-  border-radius: 26rpx;
-  margin: 22rpx 0 30rpx;
+  padding: 8rpx 8rpx 8rpx 30rpx;
+  background: white;
+  border: 1px solid #cae2d9;
+  border-radius: 56rpx;
+  margin-top: 20rpx;
+  box-shadow: 0 6rpx 24rpx #0068580a;
 }
 .search button {
-  padding: 12rpx 28rpx;
+  padding: 13rpx 32rpx;
+  border-radius: 45rpx;
+}
+.filters .field {
+  margin-bottom: 22rpx;
+}
+.filters .primary {
+  border-radius: 44rpx;
+  padding: 14rpx 54rpx;
+}
+.sorting {
+  margin: 30rpx 0 20rpx;
+}
+.sorting .title {
+  margin: 0;
+}
+.sorting .sub {
+  color: #466560;
 }
 .hero {
   height: 380rpx;
@@ -285,15 +355,36 @@ onPullDownRefresh(() => load());
   color: white;
   font-size: 24rpx;
 }
-.shade .title {
-  margin: 156rpx 0 6rpx;
-}
+
 .shade .tag {
   background: #fffefa;
   padding: 7rpx 16rpx;
   border-radius: 12rpx;
 }
 .chip {
-  padding: 12rpx 18rpx;
+  padding: 11rpx 19rpx;
+}
+.chip.active {
+  background: #008572;
+  color: white;
+  font-weight: 600;
+}
+.chips {
+  margin-bottom: 24rpx;
+}
+.shade {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.shade .tag {
+  position: absolute;
+  top: 26rpx;
+  left: 26rpx;
+}
+.shade .title {
+  width: 100%;
+  margin: 0 0 6rpx;
 }
 </style>

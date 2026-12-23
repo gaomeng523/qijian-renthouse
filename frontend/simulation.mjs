@@ -1,3 +1,4 @@
+import { createAiDemo } from './ai-demo.mjs'
 // Local, non-persistent data for reviewing both clients together.
 const tenant = { userId: 21, nickName: '沈一航', phoneNumber: '13800000001' },
   admin = { userId: 10, nickName: '林悦' }
@@ -42,7 +43,7 @@ const houses = [
   landlordName: '林悦',
   address: communityName + ' 6 幢',
   tags: [i % 2 ? 'with_elevator' : 'subway', 'high_decoration'],
-  devices: ['washer', 'heater', 'soft'],
+  devices: ['washer', 'heater', 'soft', ...(i % 2 ? ['icebox', 'hood'] : ['broadband', 'cook'])],
   description: '采光充足，配备常用家电。小区周边有生鲜超市，欢迎预约看房。',
   images: [],
   coverImage: '/photos/' + i + '.jpg',
@@ -79,7 +80,21 @@ const eq = (x, y) => String(x) === String(y)
 function notify(content) {
   notices.unshift({ id: serial++, title: '服务进度更新', content, createTime: now(), isRead: 0 })
 }
-export function simulate(route, p) {
+// 用同一套订单与房源状态演示“解读我的当前租约”。
+const leased = houses[houses.length - 1]
+leased.status = 'RENTING'
+simulate('/order/rental/create', {
+  tenantId: tenant.userId,
+  tenantName: tenant.nickName,
+  tenantPhone: tenant.phoneNumber,
+  houseId: leased.id,
+  startDate: now().slice(0, 10),
+  leaseMonths: 12,
+  contractRemark: '按月支付，押金退还前双方核对水电表底数与维修清单。',
+}).status = 'ACTIVE'
+const ai = createAiDemo({ tenant, admin, houses, orders, visits, now, simulate })
+export function simulate(route, p, req, res) {
+  if (route.startsWith('/ai/')) return ai(route.slice(4), p, req, res)
   const page = (list) => ({
     list: list.slice(((p.pageNo || 1) - 1) * p.pageSize, (p.pageNo || 1) * p.pageSize),
     totals: list.length,
@@ -100,6 +115,7 @@ export function simulate(route, p) {
   })
   switch (route) {
     case '/admin/sys_user/login/password':
+      return { accessToken: 'local-admin' }
     case '/portal/user/login/code':
       return { accessToken: 'local-demo' }
     case '/admin/sys_user/login_info/get':
@@ -261,7 +277,7 @@ export function simulate(route, p) {
       find(bills, p.billId).status = 'PAID'
       return true
     case '/chat/session/create':
-      return sessions.find((s) => eq(s.houseId, p.houseId)) || add(sessions, p)
+      return sessions.find((s) => eq(s.houseId, p.houseId) && eq(s.userId, p.userId) && eq(s.targetId, p.targetId)) || add(sessions, p)
     case '/chat/session/list':
       return sessions.filter((s) => eq(s.userId, p.userId) || eq(s.targetId, p.userId))
     case '/chat/message/history': {

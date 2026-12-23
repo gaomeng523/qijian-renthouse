@@ -6,7 +6,7 @@ export async function api(path, data, method = data ? 'POST' : 'GET') {
       ...(sessionStorage.token ? { Authorization: 'Bearer ' + sessionStorage.token } : {}),
     },
     body: data instanceof FormData ? data : JSON.stringify(data),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(path.startsWith('/ai/') ? 180000 : 20000),
   })
   const r = await res.json()
   if (res.status === 401 || String(r.code).startsWith('401')) {

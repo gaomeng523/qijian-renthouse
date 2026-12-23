@@ -43,7 +43,9 @@ if __name__ == '__main__':
     password = secrets.token_hex(12)
     files = {'.env': f'ADMIN_AES_KEY={key}\nQIJIAN_JWT_SECRET={jwt}\n',
              'admin.txt': f'{PHONE}\n{password}\n'}
-    for path in sorted((root / 'sql').glob('0[1-7]-*.sql')) + [root / 'nacos/application.properties']:
+    # 08 仅用于旧聊天库升级，新库跳过。
+    templates = sorted((root / 'sql').glob('0[1-7]-*.sql'))
+    for path in templates + [root / 'sql/09-ai-schema.sql', root / 'nacos/application.properties']:
         text = path.read_text('utf-8-sig').replace('__DB_PASSWORD__', db)
         if path.name.startswith('03'):
             text = seed(text, key, password)

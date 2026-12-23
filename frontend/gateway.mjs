@@ -5,6 +5,7 @@ export async function gateway(req, res) {
     const url = new URL(process.env.GATEWAY || 'http://127.0.0.1:18080')
     const headers = { 'content-type': req.headers['content-type'] || 'application/json' }
     if (req.headers.authorization) headers.authorization = req.headers.authorization
+    if (req.headers.accept) headers.accept = req.headers.accept
     let body
     if (req.url === '/admin/sys_user/login/password' && req.method === 'POST') {
       const chunks = []
@@ -25,15 +26,24 @@ export async function gateway(req, res) {
         path: req.url,
         method: req.method,
         headers,
-        timeout: 15000,
+        timeout: req.url.startsWith('/ai/') ? 180000 : 15000,
       },
       (up) => {
+        const stream = up.headers['content-type']?.includes('text/event-stream')
         res.writeHead(up.statusCode, {
+          ...(stream && {
+            'Cache-Control': 'no-cache',
+            'X-Accel-Buffering': 'no',
+            Connection: 'keep-alive',
+          }),
           'Content-Type': up.headers['content-type'] || 'application/json',
         })
+        if (stream) res.flushHeaders?.()
+        up.on('error', () => res.destroy())
         up.pipe(res)
       },
     )
+    res.on('close', () => client.destroy())
     client.on('timeout', () => client.destroy())
     client.on('error', () => fail('无法连接 Java 网关，请检查服务'))
     if (body) client.end(body)
@@ -42,7 +52,8 @@ export async function gateway(req, res) {
     fail(e.message.startsWith('启动前') ? e.message : '请求参数或网关配置错误')
   }
   function fail(msg) {
-    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' })
+    if (res.headersSent) return res.destroy()
+    res.writeHead(502, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ code: 502, msg }))
   }
 }

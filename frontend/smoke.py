@@ -9,15 +9,18 @@ try:
   b=p.chromium.launch(channel='chrome')
   m=b.new_page(viewport={'width':390,'height':844},has_touch=True)
   a=b.new_page(viewport={'width':1440,'height':1000})
+  errors=[]
   for t in [a,m]:
    t.set_default_timeout(4500)
-   t.on('pageerror',lambda e:print('JS error',e))
-   t.on('response',lambda r:print(r.status,r.url) if r.status>=400 else None)
+   t.on('pageerror',lambda e:errors.append(str(e)))
+   t.on('response',lambda r:errors.append(f'{r.status} {r.url}') if r.status>=400 else None)
+   t.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
   def click(t,s):
    t.get_by_text(s,exact=True).last.click()
    t.wait_for_timeout(430)
   def snap(t,n):
-   t.screenshot(path=n+'.png')
+   Path('.screenshots').mkdir(exist_ok=True)
+   t.screenshot(path='.screenshots/'+n+'.png')
   try:
    m.goto(url+'/m/')
    a.goto(url+'/')
@@ -80,6 +83,7 @@ try:
    a.wait_for_timeout(350)
    m.goto(url+'/m/?refresh=1')
    m.get_by_text('西湖一居').first.wait_for()
+   assert not errors,errors
    print('lease, bill, repair and house publishing OK')
   except:
    for t in [m,a]:
@@ -87,4 +91,3 @@ try:
    raise
   finally:b.close()
 finally:server.terminate()
-

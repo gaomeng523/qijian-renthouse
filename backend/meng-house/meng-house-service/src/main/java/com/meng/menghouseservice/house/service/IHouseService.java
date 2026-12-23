@@ -5,6 +5,8 @@ import com.meng.menghouseapi.domain.dto.*;
 import com.meng.menghouseapi.domain.vo.HouseDetailVO;
 import com.meng.menghouseapi.domain.vo.HouseListItemVO;
 
+import java.util.List;
+
 /**
  * 房源管理服务接口
  */
@@ -59,4 +61,7 @@ public interface IHouseService {
      * 全量刷新房源缓存（清空本地 Caffeine + Redis house:* 并预热字典与全国统计）
      */
     Boolean refreshAllCache();
+
+    /** 按编号列表或独占游标批量读取上架详情，两种条件二选一。 */
+    List<HouseDetailVO> loadUpDetails(List<Long> ids, Long afterId);
 }

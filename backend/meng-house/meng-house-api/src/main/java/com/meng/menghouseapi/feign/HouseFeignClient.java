@@ -3,6 +3,7 @@ package com.meng.menghouseapi.feign;
 import com.meng.menghouseapi.domain.dto.HouseInfoDTO;
 import com.meng.menghouseapi.domain.dto.HouseSearchReqDTO;
 import com.meng.menghouseapi.domain.dto.HouseStatusReqDTO;
+import com.meng.menghouseapi.domain.vo.HouseDetailVO;
 import com.meng.menghouseapi.domain.vo.HouseListItemVO;
 import com.meng.mengcommondomain.domain.R;
 import com.meng.mengcommondomain.domain.vo.BasePageVO;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
 
 /**
  * 房源服务内部 Feign 接口
@@ -48,4 +51,12 @@ public interface HouseFeignClient {
      */
     @PostMapping("/nologin/list")
     R<BasePageVO<HouseListItemVO>> searchList(@RequestBody @Validated HouseSearchReqDTO reqDTO);
+
+    /** 按编号批量读取上架详情，单条传一个编号，空结果表示不可见。 */
+    @PostMapping("/internal/up-details")
+    R<List<HouseDetailVO>> upDetails(@RequestBody List<Long> ids);
+
+    /** 按主键升序拉取游标之后的上架房源，每批至多 50 套。 */
+    @GetMapping("/internal/up-scan")
+    R<List<HouseDetailVO>> scanUp(@RequestParam("afterId") Long afterId);
 }

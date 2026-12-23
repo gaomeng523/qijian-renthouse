@@ -11,6 +11,8 @@ import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 房源管理控制器（含管理端、C端免登录查询、内部 Feign 接口）
  */
@@ -108,5 +110,17 @@ public class HouseController implements HouseFeignClient {
     @Override
     public R<Long> countUpHouseByCity(Long cityId) {
         return R.ok(houseService.countUpHouseByCity(cityId));
+    }
+
+    /** 读取实时可见的指定上架房源。 */
+    @Override
+    public R<List<HouseDetailVO>> upDetails(List<Long> ids) {
+        return R.ok(houseService.loadUpDetails(ids, null));
+    }
+
+    /** 从指定主键向后扫描一批上架房源。 */
+    @Override
+    public R<List<HouseDetailVO>> scanUp(Long afterId) {
+        return R.ok(houseService.loadUpDetails(null, afterId));
     }
 }

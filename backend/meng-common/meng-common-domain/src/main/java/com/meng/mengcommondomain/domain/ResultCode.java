@@ -164,6 +164,9 @@ public enum ResultCode {
 
     //429
 
+    /** 请求频率超过限制 */
+    REQUEST_FREQUENT                      (429004, "请求过于频繁，请稍后再试"),
+
     /**
      * 验证码发送过于频繁
      */

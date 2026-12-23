@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+/** 预约持久化与并发校验。 */
 public interface HouseAppointmentMapper extends BaseMapper<HouseAppointment> {
 
     /**
@@ -17,4 +18,12 @@ public interface HouseAppointmentMapper extends BaseMapper<HouseAppointment> {
 
     @Update("UPDATE house_appointment SET status = #{status} WHERE id = #{id} AND status = #{oldStatus}")
     int updateStatus(@Param("id") Long id, @Param("oldStatus") String oldStatus, @Param("status") String status);
+
+    /** 串行化同一租客在不同房源的并发预约。 */
+    @Select("SELECT id FROM app_user WHERE id = #{id} FOR UPDATE")
+    Long lockTenant(@Param("id") Long id);
+
+    /** 实时核验房源可见性。 */
+    @Select("SELECT COUNT(*) FROM house WHERE id = #{id} AND status = 'UP' AND is_deleted = 0")
+    int countAvailable(@Param("id") Long id);
 }

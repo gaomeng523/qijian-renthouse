@@ -24,6 +24,12 @@ public class HouseSearchReqDTO extends BasePageReqDTO {
      */
     private Long regionId;
 
+    /** 城市中文名称，空表示不限。 */
+    private String cityName;
+
+    /** 区县中文名称，空表示不限。 */
+    private String regionName;
+
     /**
      * 搜索关键词（匹配标题/小区/地址）
      */

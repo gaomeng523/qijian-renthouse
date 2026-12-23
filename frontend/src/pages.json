@@ -32,6 +32,10 @@
       }
     },
     {
+      "path": "pages/ai",
+      "style": { "navigationBarTitleText": "栖间 AI 租住顾问" }
+    },
+    {
       "path": "pages/detail",
       "style": {
         "navigationBarTitleText": "房源详情"
