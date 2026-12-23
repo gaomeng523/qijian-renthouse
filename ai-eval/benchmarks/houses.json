@@ -1,0 +1,293 @@
+[
+  {
+    "id": 101,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 4200,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "近地铁",
+      "可做饭",
+      "空调"
+    ],
+    "status": "UP",
+    "title": "南山寓所1",
+    "area": 42
+  },
+  {
+    "id": 102,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 4500,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "安静",
+      "民水民电",
+      "采光"
+    ],
+    "status": "UP",
+    "title": "南山寓所2",
+    "area": 45
+  },
+  {
+    "id": 103,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 3500,
+    "roomNum": "one",
+    "rentType": "whole",
+    "deviceNames": [
+      "朝南",
+      "阳台"
+    ],
+    "status": "UP",
+    "title": "南山寓所3",
+    "area": 35
+  },
+  {
+    "id": 104,
+    "cityName": "深圳市",
+    "regionName": "福田区",
+    "price": 2700,
+    "roomNum": "one",
+    "rentType": "shared",
+    "deviceNames": [
+      "空调",
+      "宽带"
+    ],
+    "status": "UP",
+    "title": "福田寓所4",
+    "area": 27
+  },
+  {
+    "id": 105,
+    "cityName": "深圳市",
+    "regionName": "宝安区",
+    "price": 5350,
+    "roomNum": "three",
+    "rentType": "whole",
+    "deviceNames": [
+      "有电梯",
+      "冰箱"
+    ],
+    "status": "UP",
+    "title": "宝安寓所5",
+    "area": 53.5
+  },
+  {
+    "id": 106,
+    "cityName": "深圳市",
+    "regionName": "龙华区",
+    "price": 2100,
+    "roomNum": "one",
+    "rentType": "shared",
+    "deviceNames": [
+      "安静",
+      "养猫"
+    ],
+    "status": "UP",
+    "title": "龙华寓所6",
+    "area": 21
+  },
+  {
+    "id": 107,
+    "cityName": "深圳市",
+    "regionName": "宝安区",
+    "price": 4000,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "民水民电",
+      "洗衣机",
+      "空调"
+    ],
+    "status": "UP",
+    "title": "宝安寓所7",
+    "area": 40
+  },
+  {
+    "id": 108,
+    "cityName": "杭州市",
+    "regionName": "西湖区",
+    "price": 4900,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "精装修",
+      "采光"
+    ],
+    "status": "UP",
+    "title": "西湖寓所8",
+    "area": 49
+  },
+  {
+    "id": 109,
+    "cityName": "深圳市",
+    "regionName": "福田区",
+    "price": 3700,
+    "roomNum": "one",
+    "rentType": "whole",
+    "deviceNames": [
+      "阳台",
+      "安静"
+    ],
+    "status": "UP",
+    "title": "福田寓所9",
+    "area": 37
+  },
+  {
+    "id": 110,
+    "cityName": "深圳市",
+    "regionName": "福田区",
+    "price": 3450,
+    "roomNum": "one",
+    "rentType": "whole",
+    "deviceNames": [
+      "近地铁",
+      "宽带"
+    ],
+    "status": "UP",
+    "title": "福田寓所10",
+    "area": 34.5
+  },
+  {
+    "id": 111,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 4800,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "近地铁",
+      "可做饭",
+      "阳台",
+      "洗衣机"
+    ],
+    "status": "UP",
+    "title": "南山寓所11",
+    "area": 48
+  },
+  {
+    "id": 112,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 2500,
+    "roomNum": "one",
+    "rentType": "shared",
+    "deviceNames": [
+      "宽带",
+      "空调"
+    ],
+    "status": "UP",
+    "title": "南山寓所12",
+    "area": 25
+  },
+  {
+    "id": 113,
+    "cityName": "深圳市",
+    "regionName": "龙华区",
+    "price": 4300,
+    "roomNum": "three",
+    "rentType": "whole",
+    "deviceNames": [
+      "阳台",
+      "有电梯"
+    ],
+    "status": "UP",
+    "title": "龙华寓所13",
+    "area": 43
+  },
+  {
+    "id": 114,
+    "cityName": "杭州市",
+    "regionName": "西湖区",
+    "price": 3500,
+    "roomNum": "one",
+    "rentType": "whole",
+    "deviceNames": [
+      "朝南",
+      "近地铁"
+    ],
+    "status": "UP",
+    "title": "西湖寓所14",
+    "area": 35
+  },
+  {
+    "id": 115,
+    "cityName": "深圳市",
+    "regionName": "宝安区",
+    "price": 3800,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "精装修",
+      "近地铁"
+    ],
+    "status": "UP",
+    "title": "宝安寓所15",
+    "area": 38
+  },
+  {
+    "id": 116,
+    "cityName": "深圳市",
+    "regionName": "福田区",
+    "price": 4400,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "可做饭",
+      "近地铁"
+    ],
+    "status": "UP",
+    "title": "福田寓所16",
+    "area": 44
+  },
+  {
+    "id": 117,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 3200,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "近地铁",
+      "可做饭",
+      "洗衣机"
+    ],
+    "status": "DOWN",
+    "title": "南山寓所17",
+    "area": 32
+  },
+  {
+    "id": 118,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 3800,
+    "roomNum": "one",
+    "rentType": "whole",
+    "deviceNames": [
+      "精装修",
+      "采光"
+    ],
+    "status": "UP",
+    "title": "南山寓所18",
+    "area": 38
+  },
+  {
+    "id": 119,
+    "cityName": "深圳市",
+    "regionName": "南山区",
+    "price": 4080,
+    "roomNum": "two",
+    "rentType": "whole",
+    "deviceNames": [
+      "有电梯",
+      "冰箱"
+    ],
+    "status": "UP",
+    "title": "南山寓所19",
+    "area": 40.8
+  }
+]

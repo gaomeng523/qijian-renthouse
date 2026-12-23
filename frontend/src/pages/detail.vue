@@ -22,7 +22,8 @@ const { run: load, error } = task(async () => {
 });
 onShow(() => load());
 const { run: like } = task(async () => {
-  if (auth()) liked.value = await api('/order/favorite/toggle', { userId: me().userId, houseId: id });
+  if (auth())
+    liked.value = await api('/order/favorite/toggle', { userId: me().userId, houseId: id });
 });
 const { run: chat } = task(async () => {
   if (!auth()) return;
@@ -76,11 +77,20 @@ function location() {
         ><view>{{ h.roomNumName }}<view class="sub">户型</view></view
         ><view>{{ h.area || '—' }}㎡<view class="sub">面积</view></view
         ><view>{{ h.positionName }}<view class="sub">朝向</view></view
-        ><view>{{ h.floor || '—' }}/{{ h.totalFloor || '—' }}<view class="sub">楼层</view></view></view
+        ><view
+          >{{ h.floor || '—' }}/{{ h.totalFloor || '—' }}<view class="sub">楼层</view></view
+        ></view
+      >
+      <view class="advisory row" @tap="go('ai?contextHouseId=' + h.id)"
+        ><image class="advisor-icon" src="/static/advisor.svg" /><view class="fill"
+          ><view class="name">✦ 问问 AI 这套房</view
+          ><view class="sub">了解租金与配套，帮你预约看房</view></view
+        ><text class="advisor-arrow">›</text></view
       >
       <view class="title">位置</view>{{ h.cityName }} {{ h.regionName }} {{ h.address }}
       <text v-if="h.latitude && h.longitude" class="link" @tap="location">查看地图</text>
-      <view class="title">房源介绍</view><view class="break">{{ h.description || '暂无介绍' }}</view>
+      <view class="title">房源介绍</view
+      ><view class="break">{{ h.description || '暂无介绍' }}</view>
       <view class="chips"
         ><text v-for="d in h.deviceNames" :key="d" class="chip">{{ d }}</text></view
       >
@@ -96,7 +106,14 @@ function location() {
   >
   <view class="empty" v-else @tap="load()">{{ error || '加载中…' }}</view>
 </template>
-<style>
+<style scoped>
+.bottom .primary {
+  flex: 1.55;
+  box-shadow: 0 8rpx 20rpx #00857226;
+}
+.bottom .soft {
+  border: 1px solid #bde5d9;
+}
 .stats {
   border-block: 1px solid #eee;
   padding: 30rpx 0;

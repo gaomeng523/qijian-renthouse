@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
+  Smartphone,
   House,
   CalendarDays,
   Building2,
@@ -18,9 +19,12 @@ import {
   X,
   Plus,
   LayoutDashboard,
+  Sparkles,
 } from 'lucide-vue-next';
 import { api } from './api';
 import { labels, dict, query, applyDict, peer } from '../src/shared';
+import AiCenter from './AiCenter.vue';
+import AiProfile from './AiProfile.vue';
 import Editor from './Editor.vue';
 const demo = ref(false),
   user = ref(),
@@ -104,6 +108,7 @@ const menu = [
     { name: '参数名', configKey: '标识', remark: '备注' },
   ],
   ['工作台', LayoutDashboard],
+  ['AI 中心', Sparkles],
 ];
 const index = ref(0),
   current = computed(() => menu[index.value]),
@@ -114,7 +119,9 @@ const filtered = computed(() =>
     : rows.value.filter(
         (r) =>
           (!status.value || status.value === r.status) &&
-          Object.keys(current.value[4] || {}).some((k) => String(r[k] ?? '').includes(kw.value.trim())),
+          Object.keys(current.value[4] || {}).some((k) =>
+            String(r[k] ?? '').includes(kw.value.trim()),
+          ),
       ),
 );
 const pages = computed(() =>
@@ -212,6 +219,7 @@ async function load(n = 1) {
     const i = index.value,
       params = { pageNo: n, pageSize: 10 },
       term = kw.value.trim();
+    if (i === 9) return;
     if (i === 8) {
       const stats = await Promise.all(
         [0, 3, 4, 5].map(async (j, k) => {
@@ -256,9 +264,11 @@ async function update(r, key) {
   const i = index.value;
   if (!confirm('确定将此记录更新为「' + caption(key) + '」？')) return;
   await run(async () => {
-    const path = { 0: '/order/appointment/status', 1: '/house/admin/status', 5: '/order/repair/handle' }[
-      i
-    ];
+    const path = {
+      0: '/order/appointment/status',
+      1: '/house/admin/status',
+      5: '/order/repair/handle',
+    }[i];
     const result = await api(path, {
       id: r.id,
       status: key,
@@ -277,7 +287,15 @@ async function history() {
   chat.value = data.list || [];
   const last = chat.value[chat.value.length - 1];
   if (last && chat.value.some((m) => m.senderFrom === 'app' && !m.isRead))
-    await api('/chat/message/read?sessionId=' + s.id + '&userId=' + user.value.userId + '&lastMessageId=' + last.id, {});
+    await api(
+      '/chat/message/read?sessionId=' +
+        s.id +
+        '&userId=' +
+        user.value.userId +
+        '&lastMessageId=' +
+        last.id,
+      {},
+    );
 }
 function open(r) {
   run(async () => {
@@ -349,36 +367,51 @@ onUnmounted(() => {
   </div>
   <div v-else class="layout">
     <aside>
-      <h1><House />栖间</h1>
-      <small>租赁运营</small>
+      <h1><House />栖间<small>租赁运营</small></h1>
+      <small>工作空间</small>
       <button
-        v-for="i in [8, 0, 1, 2, 3, 4, 5, 6, 7]"
+        v-for="i in [8, 9, 0, 1, 2, 3, 4, 5, 6, 7]"
         :key="i"
-        :class="{ active: i === index }"
+        :class="{ active: i === index, intelligence: i === 9 }"
+        :aria-current="i === index ? 'page' : undefined"
         @click="switchTo(i)"
       >
-        <component :is="menu[i][1]" />{{ menu[i][0] }}
+        <component :is="menu[i][1]" /><span>{{ menu[i][0] }}</span
+        ><b v-if="i === 9">AI</b>
       </button>
     </aside>
     <main>
       <header>
-        <span>运营中心　 /　 {{ current[0] }}</span>
-        <div>
-          <a
-            v-if="demo"
-            href="/preview"
-            target="_blank"
-            rel="noopener"
-            class="solid"
-            style="text-decoration: none; padding: 8px 14px; border-radius: 9px; margin-right: 12px"
-            >打开租客端</a
-          ><em v-if="demo">本地演示</em>　{{ user.nickName || user.userName }}
+        <div class="line">
+          <small>运营中心　 /</small><strong>{{ current[0] }}</strong
+          ><em>{{ demo ? '本地演示' : '网关模式' }}</em>
+        </div>
+        <div class="line">
+          <a v-if="demo" href="/preview" target="_blank" rel="noopener" class="preview"
+            ><Smartphone />打开租客端</a
+          >
+          {{ user.nickName || user.userName }}
           <button @click="logout"><LogOut /> 退出</button>
         </div>
       </header>
-      <section>
+      <AiCenter v-if="index === 9" />
+      <section v-else>
         <div class="line">
-          <h2>{{ current[0] }}</h2>
+          <h2>
+            {{
+              [
+                '预约记录',
+                '房源列表',
+                '租客列表',
+                '订单列表',
+                '账单明细',
+                '工单列表',
+                '咨询会话',
+                '参数列表',
+                '运营概览',
+              ][index]
+            }}
+          </h2>
           <div>
             <button @click="load(page)"><RefreshCw /> 刷新</button
             ><button
@@ -439,9 +472,12 @@ onUnmounted(() => {
                   type="search"
                   v-model="kw"
                   :placeholder="
-                    { 0: '搜索房源、姓名或手机号', 1: '搜索房源', 2: '昵称或完整手机号', 7: '参数名' }[
-                      index
-                    ] || '搜索列表'
+                    {
+                      0: '搜索房源、姓名或手机号',
+                      1: '搜索房源',
+                      2: '昵称或完整手机号',
+                      7: '参数名',
+                    }[index] || '搜索列表'
                   "
                   @input="page = 1"
                 /><button class="solid">查询</button>
@@ -519,7 +555,7 @@ onUnmounted(() => {
         <template v-if="selected"
           ><h2>{{ current[0] }}详情</h2>
           <template v-for="(v, k) in { ...current[4], ...info }" :key="k"
-            ><p v-if="selected[k] != null && selected[k] !== ''">
+            ><p class="property" v-if="selected[k] != null && selected[k] !== ''">
               <span>{{ v }}</span
               >{{ ['type', 'status'].includes(k) ? caption(selected[k]) : selected[k] }}
             </p></template
@@ -542,12 +578,18 @@ onUnmounted(() => {
               {{ caption(s) }}
             </button>
           </div>
+          <AiProfile v-if="index === 2 || index === 6" :user-id="selected.userId" />
           <template v-if="index === 6"
             ><p v-for="m in chat" :key="m.id">
               <b>{{ m.senderName }}　</b>{{ m.content }}
             </p>
             <form class="line" @submit.prevent="send">
-              <input v-model="text" placeholder="输入回复" required /><button class="solid" :disabled="busy">发送</button>
+              <input v-model="text" placeholder="输入回复" required /><button
+                class="solid"
+                :disabled="busy"
+              >
+                发送
+              </button>
             </form></template
           >
           <p v-if="error" class="error">{{ error }}</p></template

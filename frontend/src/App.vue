@@ -3,8 +3,8 @@ export default {};
 </script>
 <style>
 page {
-  background: #f5f7f5;
-  color: #183531;
+  background: #f3f7f5;
+  color: #192f2d;
   font:
     28rpx/1.55 -apple-system,
     BlinkMacSystemFont,
@@ -71,7 +71,7 @@ button {
   margin: 10rpx 0;
 }
 .price {
-  color: #de6539;
+  color: #e0683b;
   font-size: 38rpx;
   font-weight: bold;
 }
@@ -195,5 +195,53 @@ button::after {
   line-height: 90rpx;
   color: var(--g);
   font-weight: bold;
+}
+.advisory {
+  background: linear-gradient(106deg, #e2f5ef, #ecf9f0 58%, #fff7e5);
+  border: 1px solid #d5ece3;
+  border-radius: 30rpx;
+  padding: 24rpx;
+  box-shadow: 0 8rpx 24rpx #15564809;
+  color: #066858;
+}
+.advisory .sub {
+  margin: 3rpx 0 0;
+  color: #50756c;
+}
+.advisor-icon {
+  width: 80rpx;
+  height: 80rpx;
+  flex: none;
+}
+.advisor-arrow {
+  font-size: 44rpx;
+  line-height: 1;
+  color: #008572;
+}
+.card {
+  border: 1px solid #e5eeeb;
+  box-shadow: 0 6rpx 24rpx #18353106;
+}
+.badge,
+.chip,
+.tag {
+  border-radius: 80rpx;
+}
+.primary {
+  background: linear-gradient(110deg, #009780, #007565);
+  font-weight: 600;
+}
+.bottom {
+  background: #fffefa;
+  border-color: #e5eeeb;
+  box-shadow: 0 -8rpx 35rpx #1636320a;
+}
+.bottom button {
+  border-radius: 50rpx;
+}
+button.primary[disabled] {
+  background: #def1eb !important;
+  color: #477169 !important;
+  box-shadow: none;
 }
 </style>

@@ -24,6 +24,7 @@
         <module>meng-house</module>
         <module>meng-chat</module>
         <module>meng-order</module>
+        <module>meng-ai</module>
     </modules>
 
     <properties>
@@ -38,6 +39,9 @@
         <spring-cloud-alibaba.version>2023.0.1.2</spring-cloud-alibaba.version>
         <spring-cloud.version>2023.0.3</spring-cloud.version>
 
+        <spring-ai.version>1.0.1</spring-ai.version>
+        <qdrant-grpc.version>1.65.1</qdrant-grpc.version>
+        <qdrant-client.version>1.13.0</qdrant-client.version>
         <redisson.version>3.29.0</redisson.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <commons-collections4.version>4.4</commons-collections4.version>
@@ -99,18 +103,24 @@
                 <version>${commons-collections4.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.qdrant</groupId>
+                <artifactId>client</artifactId>
+                <version>${qdrant-client.version}</version>
+            </dependency>
 
             <!-- 阿里云OSS-->
             <dependency>
                 <groupId>com.aliyun.oss</groupId>
                 <artifactId>aliyun-sdk-oss</artifactId>
                 <version>${aliyun.oss.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-                <version>${mybatis-plus.version}</version>
             </dependency>
 
             <dependency>

@@ -22,9 +22,11 @@ defineEmits(['like']);
         }}</text></view
       >
       <view class="sub cut"
-        >{{ item.regionName || item.cityName }} · {{ item.roomNumName }} · {{ item.area || '—' }}㎡</view
+        >{{ item.regionName || item.cityName }} · {{ item.roomNumName }} ·
+        {{ item.area || '—' }}㎡</view
       ><view class="row cut"
-        ><text v-if="broken || photo(item.coverImage) === '/static/room.jpg'" class="tag">示意图</text
+        ><text v-if="broken || photo(item.coverImage) === '/static/room.jpg'" class="tag"
+          >示意图</text
         ><text class="tag">{{ item.rentTypeName }}</text
         ><text class="tag" v-for="t in item.tagNames.slice(0, 2)" :key="t">{{ t }}</text></view
       ><view class="price">¥{{ item.price }}<text> /月</text></view></view
@@ -33,12 +35,16 @@ defineEmits(['like']);
 </template>
 <style scoped>
 .listing {
-  padding: 26rpx 0;
-  border-bottom: 1px solid #edf0ec;
-  gap: 24rpx;
+  padding: 16rpx;
+  margin-bottom: 22rpx;
+  gap: 22rpx;
+  border: 1px solid #e5eeeb;
+  border-radius: 28rpx;
+  background: white;
+  box-shadow: 0 8rpx 24rpx #163d340a;
 }
 .cover {
-  width: 232rpx;
+  width: 218rpx;
   height: 210rpx;
   border-radius: 22rpx;
 }
@@ -49,5 +55,20 @@ defineEmits(['like']);
 }
 .red {
   color: #dc634d;
+}
+.listing .row {
+  gap: 7rpx;
+}
+.listing .sub {
+  margin: 5rpx 0 10rpx;
+}
+.tag {
+  font-size: 21rpx;
+  padding: 4rpx 10rpx;
+}
+.price {
+  margin-top: 6rpx;
+  font-size: 34rpx;
+  line-height: 1.3;
 }
 </style>

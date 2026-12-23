@@ -105,6 +105,33 @@ qqmap:
     endpoint: dysmsapi.aliyuncs.com
     templateCode: your-template', '', now(), now(), 'nacos', '127.0.0.1', '', 'renthousejava-dev', 'sms', 'yaml', ''),
 
+-- ---------------- meng-ai ----------------
+('meng-ai-dev.yaml', 'DEFAULT_GROUP', 'server:
+  port: 18088
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+ai:
+  billing:
+    input-per-million: 0.8
+    output-per-million: 2
+    embedding-per-million: 0.5
+    rerank-per-million: 0.8
+  dashscope:
+    api-key: ${DASHSCOPE_API_KEY:}
+    base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    chat-model: qwen-plus
+    embedding-model: text-embedding-v3
+    dimensions: 1024
+    rerank-model: gte-rerank-v2
+    rerank-url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank
+  qdrant:
+    host: 127.0.0.1
+    grpc-port: 6334
+    rest-port: 6333
+    houses: renthouse_houses
+    knowledge: renthouse_knowledge', '', now(), now(), 'nacos', '127.0.0.1', '', 'renthousejava-dev', 'ai', 'yaml', ''),
+
 -- ---------------- meng-gateway ----------------
 ('meng-gateway-dev.yaml', 'DEFAULT_GROUP', 'spring:
   cloud:
@@ -150,12 +177,27 @@ qqmap:
             - Path=/chat/**
           filters:
             - StripPrefix=1
+        - id: deny-agent-internal
+          order: -100
+          uri: no://op
+          predicates:
+            - Path=/order/internal/agent/**,/meng-order/internal/agent/**,/house/internal/**,/meng-house/internal/**,/chat/internal/**,/meng-chat/internal/**
+          filters:
+            - SetStatus=404
         - id: meng-order
           uri: lb://meng-order
           predicates:
             - Path=/order/**
           filters:
             - StripPrefix=1
+        - id: meng-ai
+          uri: lb://meng-ai
+          predicates:
+            - Path=/ai/**
+          filters:
+            - StripPrefix=1
+          metadata:
+            response-timeout: 180000
         - id: meng-file
           uri: lb://meng-file
           predicates:

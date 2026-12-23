@@ -22,11 +22,25 @@ npm run demo
 
 ![管理端预约列表原型](prototype/05-预约管理.png)
 
+## AI 智能租住顾问与 RAG 运营中心
+
+沿用上面的演示服务，打开租客端和管理后台。演示使用内存数据和本地规则，无需模型密钥。检索分数、费用和调用统计为模拟数据。
+
+1. **找房与对比**　在首页点「AI 找房」，用体验租客账号登录。选「4500 元以内整租」，再点「对比前两套」，查看月租、单价和设施差异。
+2. **确认预约**　输入「帮我约明天下午 3 点看第一套」。核对房源和时间，点「确认预约」后，在后台「看房预约」查看记录。需要人工协助时，可将对话摘要转给管家。
+3. **合同排雷**　切换到租务模式，解读示例租约，或粘贴「提前退租一律不退押金」等虚构条款，展开引用核对出处。
+4. **调试召回**　在后台「AI 中心 → RAG 召回调试」输入「提前退租违约金」，点「测试检索」，对照关键词和向量召回、RRF 融合及重排后的名次。监控看板可查看工具调用、耗时和降级记录。
+
+真实服务通过 Spring AI 调用百炼模型，以 SSE 返回进度、房源卡和引用。房源变更通过 RabbitMQ 同步到 Qdrant。预约提交前由订单服务复核房态与档期。详见[演示与联调手册](AI二次开发文档/04-本地部署联调与演示操作手册.md)。
+
 ## 仓库导航
 
 | 目录 | 内容 |
 | --- | --- |
 | [backend](backend) | Java 17、Spring Boot 3.3、Spring Cloud、MyBatis，按业务拆分服务和公共模块 |
+| [backend/meng-ai](backend/meng-ai) | AI 接口与服务、导购工具、租务检索、租客画像及调用审计 |
+| [ai-eval](ai-eval) | 50 条评测样本、三组消融实验、离线与在线报告 |
+| [AI二次开发文档](AI二次开发文档) | 立项、需求、架构、演示、面试问答与验收记录 |
 | [frontend/admin](frontend/admin) | Vue 3 管理后台 |
 | [frontend/src](frontend/src) | uni-app 租客端，共用微信小程序与 H5 业务代码 |
 | [prototype](prototype) | 交互原型、流程截图与[设计说明](prototype/设计说明.md) |
@@ -47,6 +61,16 @@ cd ..
 - **手动联调**请按[本地初始化步骤](backend/deploy/local/README-local.md)生成独立密钥和种子数据，启动 MySQL、Redis、RabbitMQ、Nacos 及 Java 服务。
 - **单机试用**可参考 [Docker Compose 打包与启动](backend/deploy/single/README.md)。仅在回环地址提供 Web 服务。
 - **微信开发者工具**导入 `frontend/dist/build/mp-weixin`。真机需配置自己的 AppID 和 HTTPS 域名，构建参数见[前端说明](frontend/README.md)。
+
+## 一键运行消融评测
+
+准备 JDK 17、Maven 和 Node.js，在仓库根目录运行。默认离线模式不访问模型或业务库。首次缺少 Maven 依赖时，追加 `-ResolveDependencies`。
+
+```powershell
+.\ai-eval\run-eval.ps1
+```
+
+在 25 道租务题上，离线 Recall@5 从纯向量的 92% 提升到混合召回与重排的 100%。另外 25 条导购与安全对话用于检查工具选择、参数和权限。离线评测使用模拟向量与重排，样本规模有限。可对照[离线报告](ai-eval/reports/AI离线评测与消融实验报告.md)、[在线报告](ai-eval/reports/online/AI在线评测与消融实验报告.md)和[评测方法](ai-eval/README.md)。
 
 ## 测试
 

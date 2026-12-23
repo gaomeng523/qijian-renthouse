@@ -1,3 +1,4 @@
+import com.meng.mengorderservice.service.impl.AppointmentServiceImpl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -82,12 +83,15 @@ public class ConcurrentCheck {
         var order = new OrderController();
         var bill = new BillController();
         var visit = new AppointmentController();
+        var appointments = new AppointmentServiceImpl();
+        inject(visit, "appointmentService", appointments);
+        inject(appointments, "appointmentMapper", session.getMapper(HouseAppointmentMapper.class));
         var house = new HouseServiceImpl();
         var chat = new ChatServiceImpl();
         var silent = new NotificationHelper() {
             public void send(Long userId, String type, Long id, String title, String content) {}
         };
-        for (Object c : List.of(order, bill, visit)) inject(c, "notificationHelper", silent);
+        for (Object c : List.of(order, bill, visit, appointments)) inject(c, "notificationHelper", silent);
         for (Object c : List.of(order, bill)) {
             inject(c, "orderMapper", session.getMapper(RentalOrderMapper.class));
             inject(c, "billMapper", session.getMapper(RentalBillMapper.class));
@@ -149,6 +153,9 @@ public class ConcurrentCheck {
                 count("rental_bill WHERE house_id=3")==0 && count("house WHERE id=3 AND status='UP'")==1
                 && count("rental_order WHERE house_id=3 AND status='PENDING_PAY'")==1);
 
+        // 预约服务先锁定租客，临时库只需提供参与测试的主键。
+        db.execute("CREATE TABLE app_user (id BIGINT PRIMARY KEY) ENGINE=InnoDB");
+        db.update("INSERT INTO app_user (id) VALUES (11)");
         var r = new AppointmentController.CreateReq();
         r.setUserId(11L);
         r.setHouseId(4L);

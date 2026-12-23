@@ -1,0 +1,202 @@
+[
+  {
+    "id": "R01",
+    "type": "QA",
+    "query": "中介代签，答应换沙发的事写在哪儿才算留痕？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "签约前核对",
+    "risk": "WARN"
+  },
+  {
+    "id": "R02",
+    "type": "QA",
+    "query": "月租3200，交一个月保证金再预交一季度，拿钥匙前一共掏多少？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "押一付三如何计算",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R03",
+    "type": "QA",
+    "query": "搬进去就有台面裂缝，怎么证明不是我弄的？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "入住交接",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R04",
+    "type": "QA",
+    "query": "住满了要搬走，验房后保证金最晚哪天打回卡里？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "到期退租和押金退还",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R05",
+    "type": "QA",
+    "query": "住了半截想搬家，合同写提前30天打招呼赔半个月，怎么算？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "提前退租违约金",
+    "risk": "WARN"
+  },
+  {
+    "id": "R06",
+    "type": "QA",
+    "query": "保证金3200加多交的500，欠费120还要赔80，最后能拿回多少？",
+    "expectedCategory": "DEPOSIT",
+    "expectedSection": "退租结算示例",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R07",
+    "type": "QA",
+    "query": "家电又坏了，在线报障除了照片还得填啥？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "工单怎么填",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R08",
+    "type": "QA",
+    "query": "厨房一股煤气味，先拍照发群里还是赶紧出去？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "紧急故障",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R09",
+    "type": "QA",
+    "query": "天花板滴水，怀疑楼上漏了，谁来查原因？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "主体、水电管线与自然老化",
+    "risk": "WARN"
+  },
+  {
+    "id": "R10",
+    "type": "QA",
+    "query": "屋里挂机只吹热风，师傅说年头到了，这笔钱谁出？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "空调、冰箱、洗衣机自然损坏",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R11",
+    "type": "QA",
+    "query": "搬运时撞碎玻璃，能直接让我照新品价赔吗？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "不当使用和人为损坏",
+    "risk": "WARN"
+  },
+  {
+    "id": "R12",
+    "type": "QA",
+    "query": "师傅的钱我先掏了，下月少交点房钱行吗？",
+    "expectedCategory": "REPAIR",
+    "expectedSection": "垫付、验收与争议",
+    "risk": "WARN"
+  },
+  {
+    "id": "R13",
+    "type": "QA",
+    "query": "月中开始住，每个月的租期从哪一天算起？",
+    "expectedCategory": "BILL",
+    "expectedSection": "首期和后续租金",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R14",
+    "type": "QA",
+    "query": "四月份只住十二天，房钱是按天摊还是算整期？",
+    "expectedCategory": "BILL",
+    "expectedSection": "不足整月如何计费",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R15",
+    "type": "QA",
+    "query": "电费按表计费，中途换了电表，前后的度数怎么接上？",
+    "expectedCategory": "BILL",
+    "expectedSection": "独立表计",
+    "risk": "NORMAL"
+  },
+  {
+    "id": "R16",
+    "type": "QA",
+    "query": "室友住的天数不同，总表比分表多出60度怎么分？",
+    "expectedCategory": "BILL",
+    "expectedSection": "合租公共水电费",
+    "risk": "WARN"
+  },
+  {
+    "id": "R17",
+    "type": "QA",
+    "query": "小区管理费按每平两块收，已经包在房钱里还能再要一遍？",
+    "expectedCategory": "BILL",
+    "expectedSection": "物业费与其他收费",
+    "risk": "WARN"
+  },
+  {
+    "id": "R18",
+    "type": "QA",
+    "query": "银行扣款了还说我逾期，怎么避免交两次？",
+    "expectedCategory": "BILL",
+    "expectedSection": "逾期与退租清账",
+    "risk": "WARN"
+  },
+  {
+    "id": "R19",
+    "type": "CLAUSE",
+    "query": "甲方无需出示产权证明，全年房款一次打给其朋友。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "出租权限与付款账户",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R20",
+    "type": "CLAUSE",
+    "query": "出租人可随时进入屋内巡查，无须通知乙方。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "单方免责和任意入户",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R21",
+    "type": "CLAUSE",
+    "query": "任何原因搬离均不退押金，保洁费由甲方自行定价。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "押金不退与重复收费",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R22",
+    "type": "CLAUSE",
+    "query": "提前解约除没收押金，另付三个月违约金并补齐余下房租。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "提前解约和违约金叠加",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R23",
+    "type": "CLAUSE",
+    "query": "换室友只需私下转账，新住户直接接手，不必征得业主同意。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "中途换人或转租",
+    "risk": "WARN"
+  },
+  {
+    "id": "R24",
+    "type": "CLAUSE",
+    "query": "甲方保留单方涨租权，次日起按新价格执行。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "续租和涨租",
+    "risk": "HIGH"
+  },
+  {
+    "id": "R25",
+    "type": "CLAUSE",
+    "query": "续租时由双方协商新租期、月租与付款周期，补签书面协议。",
+    "expectedCategory": "CONTRACT",
+    "expectedSection": "续租和涨租",
+    "risk": "NORMAL"
+  }
+]

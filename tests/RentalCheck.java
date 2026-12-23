@@ -1,4 +1,5 @@
 import com.meng.mengorderservice.controller.*;
+import com.meng.mengorderservice.service.impl.AppointmentServiceImpl;
 import com.meng.mengorderservice.domain.entity.*;
 import com.meng.mengorderservice.service.NotificationHelper;
 import com.meng.mengcommondomain.domain.R;
@@ -120,7 +121,11 @@ public class RentalCheck {
         var ac = new AppointmentController();
         inject(ac,"notificationHelper", new Silent());
         var visits = new ArrayList<HouseAppointment>();
-        fake(ac,"appointmentMapper",(obj,m,a)->{
+        var appointments = new AppointmentServiceImpl();
+        inject(ac, "appointmentService", appointments);
+        inject(appointments, "notificationHelper", new Silent());
+        InvocationHandler visitMapper = (obj,m,a)->{
+            if (m.getName().equals("lockTenant")) return a[0];
             if (m.getName().equals("selectHouseForUpdate")) return h;
             if (m.getName().equals("selectById")) return visits.get(0);
             if (m.getName().equals("selectCount")) {
@@ -134,7 +139,9 @@ public class RentalCheck {
                 var r=(HouseAppointment)a[0];r.setId(1L);visits.add(r);
             }
             return 1;
-        });
+        };
+        fake(ac, "appointmentMapper", visitMapper);
+        fake(appointments, "appointmentMapper", visitMapper);
         h.setStatus("DOWN");
         var appointment = new AppointmentController.CreateReq();
         appointment.setHouseId(2L);appointment.setUserId(22L);

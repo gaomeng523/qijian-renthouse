@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.meng.mengaiservice.rag.mapper.KnowledgeChunkMapper">
+    <sql id="fields">
+        c.id AS chunk_id, c.doc_id, c.point_uuid, c.section_path, c.content,
+        d.title AS doc_title, d.category
+    </sql>
+    <sql id="activeChunks">
+        FROM ai_knowledge_chunk c JOIN ai_knowledge_doc d ON d.id = c.doc_id AND d.status = 1
+    </sql>
+
+    <select id="keywords" resultType="com.meng.mengaiservice.rag.domain.vo.RetrievalHitVO">
+        SELECT <include refid="fields"/>,
+            MATCH(c.section_path, c.content) AGAINST(#{query} IN NATURAL LANGUAGE MODE)
+            + IF(LOCATE(#{query}, c.content) > 0, 1, 0)
+            + IF(LOCATE(#{query}, c.section_path) > 0, 2, 0) AS keyword_score
+        <include refid="activeChunks"/>
+        HAVING keyword_score > 0
+        ORDER BY keyword_score DESC, c.id ASC LIMIT #{limit}
+    </select>
+
+    <select id="active" resultType="com.meng.mengaiservice.rag.domain.vo.RetrievalHitVO">
+        SELECT <include refid="fields"/>
+        <include refid="activeChunks"/>
+        WHERE c.point_uuid IN
+        <foreach collection="ids" item="uuid" open="(" close=")" separator=",">
+            #{uuid}
+        </foreach>
+    </select>
+</mapper>

@@ -47,3 +47,8 @@ tests/tmp*/
 Thumbs.db
 /frontend/mobile.png
 /frontend/desktop.png
+frontend/.screenshots/
+qdrant.exe
+qdrant*.zip
+**/qdrant_storage/
+**/qdrant-data/

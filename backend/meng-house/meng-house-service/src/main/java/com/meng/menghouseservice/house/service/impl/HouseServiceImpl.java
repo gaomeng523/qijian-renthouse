@@ -20,6 +20,7 @@ import com.meng.menghouseservice.house.domain.entity.HouseImage;
 import com.meng.menghouseservice.house.mapper.HouseImageMapper;
 import com.meng.menghouseservice.house.mapper.HouseMapper;
 import com.meng.menghouseservice.house.service.IHouseService;
+import com.meng.menghouseservice.house.mq.HouseVectorPublisher;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -58,6 +59,9 @@ public class HouseServiceImpl implements IHouseService {
             HouseConstants.DICT_DEVICE,
             HouseConstants.DICT_RENT_TIME
     );
+
+    @Resource
+    private HouseVectorPublisher vectorPublisher;
 
     @Resource
     private HouseMapper houseMapper;
@@ -109,16 +113,15 @@ public class HouseServiceImpl implements IHouseService {
             house.setCoverImage(reqDTO.getImages().get(0));
         }
 
-        if (isEdit) {
-            houseMapper.updateById(house);
-        } else {
-            houseMapper.insert(house);
+        int affected = isEdit ? houseMapper.updateById(house) : houseMapper.insert(house);
+        if (affected != 1) {
+            throw new ServiceException(ResultCode.FAILED);
         }
 
         if (reqDTO.getImages() != null) {
             syncHouseImages(house.getId(), reqDTO.getImages(), house.getCoverImage());
         }
-        evictAfterCommit(house.getId(), oldCityId, house.getCityId());
+        evictAfterCommit(house.getId(), house.getStatus(), oldCityId, house.getCityId());
         return house.getId();
     }
 
@@ -172,6 +175,8 @@ public class HouseServiceImpl implements IHouseService {
                     .or().like(House::getCommunityName, kw)
                     .or().like(House::getAddress, kw));
         }
+        wrapper.like(StringUtils.isNotBlank(reqDTO.getCityName()), House::getCityName, reqDTO.getCityName())
+                .like(StringUtils.isNotBlank(reqDTO.getRegionName()), House::getRegionName, reqDTO.getRegionName());
         applyPriceRange(wrapper, reqDTO);
 
         if (StringUtils.isNotBlank(reqDTO.getRentType())) {
@@ -272,7 +277,7 @@ public class HouseServiceImpl implements IHouseService {
         house.setStatus(reqDTO.getStatus());
         boolean updated = houseMapper.updateById(house) > 0;
         if (updated) {
-            evictAfterCommit(house.getId(), house.getCityId(), null);
+            evictAfterCommit(house.getId(), house.getStatus(), house.getCityId(), null);
         }
         return updated;
     }
@@ -289,7 +294,7 @@ public class HouseServiceImpl implements IHouseService {
         house.setStatus(HouseConstants.STATUS_DOWN);
         boolean updated = houseMapper.updateById(house) > 0;
         if (updated) {
-            evictAfterCommit(house.getId(), house.getCityId(), null);
+            evictAfterCommit(house.getId(), house.getStatus(), house.getCityId(), null);
         }
         return updated;
     }
@@ -337,6 +342,8 @@ public class HouseServiceImpl implements IHouseService {
     @Override
     public Boolean evictHouseCache(Long id) {
         House house = houseMapper.selectById(id);
+        // 订单支付与退租已在订单事务提交后调用此入口
+        vectorPublisher.publish(id, house == null ? null : house.getStatus());
         evictHouseCache(id, house != null ? house.getCityId() : null, null);
         return true;
     }
@@ -359,6 +366,47 @@ public class HouseServiceImpl implements IHouseService {
         countUpHouseByCity(null);
         log.info("房源管理全量缓存刷新完成");
         return true;
+    }
+
+    /** 绕过详情缓存，批量读取最新上架房源、图片与中文词典。 */
+    @Override
+    public List<HouseDetailVO> loadUpDetails(List<Long> ids, Long afterId) {
+        // 1. 校验查询方式并限制单批规模
+        if (afterId == null ? CollectionUtils.isEmpty(ids) || ids.size() > 50 : ids != null || afterId < 0) {
+            throw new ServiceException(ResultCode.INVALID_PARA);
+        }
+        LambdaQueryWrapper<House> query = new LambdaQueryWrapper<House>()
+                .eq(House::getIsDeleted, HouseConstants.NOT_DELETED)
+                .eq(House::getStatus, HouseConstants.STATUS_UP);
+        if (ids != null) {
+            query.in(House::getId, ids);
+        } else {
+            query.gt(House::getId, afterId);
+        }
+        List<House> rows = houseMapper.selectList(query.orderByAsc(House::getId).last("LIMIT 50"));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+
+        // 2. 同批共用字典与图片查询
+        Map<String, Map<String, String>> dict = loadDictValueMap();
+        Map<Long, List<String>> images = houseImageMapper.selectList(new LambdaQueryWrapper<HouseImage>()
+                        .in(HouseImage::getHouseId, rows.stream().map(House::getId).toList())
+                        .orderByAsc(HouseImage::getSort, HouseImage::getId))
+                .stream().collect(Collectors.groupingBy(HouseImage::getHouseId,
+                        Collectors.mapping(HouseImage::getImageUrl, Collectors.toList())));
+        return rows.stream().map(row -> {
+            HouseDetailVO vo = new HouseDetailVO();
+            fillListItemVO(row, vo, dict);
+            vo.setDescription(row.getDescription());
+            vo.setDevices(splitList(row.getDevices()));
+            vo.setDeviceNames(translateKeys(vo.getDevices(), dict.get(HouseConstants.DICT_DEVICE)));
+            vo.setImages(images.getOrDefault(row.getId(), List.of()));
+            vo.setLandlordId(row.getLandlordId());
+            vo.setLandlordPhone(null);
+            vo.setLandlordName(null);
+            return vo;
+        }).toList();
     }
 
     private void syncHouseImages(Long houseId, List<String> images, String coverImage) {
@@ -458,10 +506,12 @@ public class HouseServiceImpl implements IHouseService {
         return result;
     }
 
-    private void evictAfterCommit(Long houseId, Long oldCityId, Long newCityId) {
+    private void evictAfterCommit(Long houseId, String status, Long oldCityId, Long newCityId) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** 仅提交成功后发送房源向量通知并清理缓存。 */
             @Override
             public void afterCommit() {
+                vectorPublisher.publish(houseId, status);
                 evictHouseCache(houseId, oldCityId, newCityId);
             }
         });

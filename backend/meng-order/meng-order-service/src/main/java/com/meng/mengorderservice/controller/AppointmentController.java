@@ -6,14 +6,15 @@ import com.fasterxml.jackson.databind.util.StdConverter;
 import com.meng.mengcommondomain.domain.R;
 import com.meng.mengcommondomain.domain.ResultCode;
 import com.meng.mengcommondomain.exception.ServiceException;
-import com.meng.menghouseapi.constants.HouseConstants;
-import com.meng.menghouseapi.domain.dto.HouseInfoDTO;
+import com.meng.mengorderapi.domain.dto.AgentAppointmentDTO;
 import com.meng.mengorderservice.domain.entity.HouseAppointment;
 import com.meng.mengorderservice.mapper.HouseAppointmentMapper;
+import com.meng.mengorderservice.service.IAppointmentService;
 import com.meng.mengorderservice.service.NotificationHelper;
 import jakarta.annotation.Resource;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,6 +35,9 @@ public class AppointmentController {
     private HouseAppointmentMapper appointmentMapper;
 
     @Resource
+    private IAppointmentService appointmentService;
+
+    @Resource
     private NotificationHelper notificationHelper;
 
     /**
@@ -42,43 +46,9 @@ public class AppointmentController {
     @PostMapping("/create")
     @Transactional(rollbackFor = Exception.class)
     public R<Long> create(@RequestBody CreateReq req) {
-        if (req.getHouseId() == null || req.getUserId() == null || req.getAppointTime() == null) {
-            throw new ServiceException("houseId、userId、appointTime 不能为空", ResultCode.INVALID_PARA.getCode());
-        }
-        LocalDateTime appointTime = req.getAppointTime().withNano(0);
-        if (!appointTime.isAfter(LocalDateTime.now())) {
-            throw new ServiceException("预约时间必须晚于当前时间", ResultCode.INVALID_PARA.getCode());
-        }
-        HouseInfoDTO house = appointmentMapper.selectHouseForUpdate(req.getHouseId());
-        if (house == null || !HouseConstants.STATUS_UP.equals(house.getStatus())) {
-            throw new ServiceException("房源不存在或已下架，无法预约", ResultCode.HOUSE_STATUS_ERROR.getCode());
-        }
-        Long count = appointmentMapper.selectCount(new LambdaQueryWrapper<HouseAppointment>()
-                .eq(HouseAppointment::getHouseId, req.getHouseId())
-                .eq(HouseAppointment::getUserId, req.getUserId())
-                .eq(HouseAppointment::getAppointTime, appointTime)
-                .in(HouseAppointment::getStatus, "PENDING", "CONFIRMED"));
-        if (count > 0) {
-            throw new ServiceException(ResultCode.APPOINTMENT_REPEAT);
-        }
-
-        HouseAppointment entity = new HouseAppointment();
-        entity.setHouseId(req.getHouseId());
-        entity.setUserId(req.getUserId());
-        entity.setUserName(StringUtils.defaultString(req.getUserName()));
-        entity.setUserPhone(StringUtils.defaultString(req.getUserPhone()));
-        entity.setAppointTime(appointTime);
-        entity.setRemark(StringUtils.defaultString(req.getRemark()));
-        entity.setStatus("PENDING");
-        entity.setHouseTitle(house.getTitle());
-        entity.setLandlordId(house.getLandlordId());
-
-        if (appointmentMapper.insert(entity) != 1) {
-            throw new ServiceException("创建预约失败");
-        }
-        notificationHelper.send(entity.getLandlordId(), "APPOINTMENT", entity.getId(),
-                "收到新的看房预约", "租客预约查看房源：" + StringUtils.defaultString(entity.getHouseTitle()));
-        return R.ok(entity.getId());
+        AgentAppointmentDTO appointment = new AgentAppointmentDTO();
+        BeanUtils.copyProperties(req, appointment);
+        return R.ok(appointmentService.create(appointment));
     }
 
     /**
