@@ -28,7 +28,7 @@ public interface IHouseService {
     BasePageVO<HouseListItemVO> searchList(HouseSearchReqDTO reqDTO);
 
     /**
-     * 查询房源详情（admin=true 时允许查看下架/出租中房源）
+     * 查询房源详情（上架和出租中可公开查看，下架仅管理端可见）
      */
     HouseDetailVO getDetail(Long id, boolean admin);
 
@@ -46,6 +46,9 @@ public interface IHouseService {
      * 获取房源基础信息（供 Feign 内部调用）
      */
     HouseInfoDTO getHouseInfo(Long id);
+
+    /** 批量查询未删除房源的基础信息，不限上架状态。 */
+    List<HouseInfoDTO> getHouseInfos(List<Long> ids);
 
     /**
      * 按城市统计上架房源数

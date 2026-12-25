@@ -83,7 +83,7 @@ public class HouseController implements HouseFeignClient {
     }
 
     /**
-     * C端房源详情（仅返回上架 UP 房源）
+     * C端房源详情（上架 UP 和出租中 RENTING 可查看，出租中仅供浏览）
      */
     @GetMapping("/nologin/detail")
     public R<HouseDetailVO> detail(@RequestParam("id") Long id) {
@@ -95,6 +95,11 @@ public class HouseController implements HouseFeignClient {
     @Override
     public R<HouseInfoDTO> getHouseInfo(Long id) {
         return R.ok(houseService.getHouseInfo(id));
+    }
+
+    @Override
+    public R<List<HouseInfoDTO>> getHouseInfos(List<Long> ids) {
+        return R.ok(houseService.getHouseInfos(ids));
     }
 
     @Override

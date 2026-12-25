@@ -3,6 +3,7 @@ import { ref, computed, nextTick } from 'vue'
 import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import { me, auth, api, go, ask, task, toast } from '../api'
 import { requestStream } from '../ai-stream'
+import { formatTime } from '../shared'
 import AiReply from '../components/AiReply.vue'
 const scene = ref('GUIDE'),
   context = ref(),
@@ -258,7 +259,7 @@ onUnload(stop)
       </view>
       <view class="row entry" :class="{ focused }">
         <input
-          class="fill"
+          class="fill entry-input"
           v-model="input"
           @focus="focused = true"
           @blur="focused = false"
@@ -268,8 +269,8 @@ onUnload(stop)
           confirm-type="send"
           @confirm="send(input)"
         />
-        <button v-if="busy" class="stop" @tap="stop"><text class="square" />停止</button
-        ><button v-else class="primary" :disabled="busy || !input.trim()" @tap="send(input)">
+        <button v-if="busy" class="entry-button stop" @tap="stop"><text class="square" />停止</button
+        ><button v-else class="entry-button primary" :disabled="busy || !input.trim()" @tap="send(input)">
           发送
         </button>
       </view>
@@ -307,10 +308,10 @@ onUnload(stop)
                 ><text class="scene" :class="{ lease: s.scene !== 'GUIDE' }">{{
                   s.scene === 'GUIDE' ? '找房导购' : '租务合同'
                 }}</text
-                >　{{ s.updateTime }}</view
+                >　{{ formatTime(s.updateTime) }}</view
               ></view
             >
-            <text @tap="remove(s)">删除</text>
+            <text class="remove" @tap="remove(s)">删除</text>
           </view>
         </scroll-view>
       </view>
@@ -318,23 +319,22 @@ onUnload(stop)
   </view>
 </template>
 <style scoped>
+@import '../message-entry.css';
 .assistant {
   display: flex;
   flex-direction: column;
   height: calc(100vh - var(--window-top, 0px));
-  color: #192f2d;
-  background:
-    radial-gradient(ellipse at 75% 12%, #fff5df, transparent 40%),
-    linear-gradient(#def4eb, #f3f7f5 66%);
+  color: var(--color-text);
+  background: var(--color-bg);
 }
 .head,
-.compose,
 .sheet {
-  background: #fffefa;
-  padding: 18rpx 30rpx;
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-4);
 }
 .head {
-  box-shadow: 0 6rpx 18rpx #093c3308;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-1);
   z-index: 1;
 }
 .modes {
@@ -343,9 +343,9 @@ onUnload(stop)
   padding: 8rpx;
   gap: 0;
   font-size: 27rpx;
-  color: #516b66;
+  color: var(--color-text-secondary);
   border-radius: 90rpx;
-  background: #edf3f0;
+  background: var(--gray-100);
 }
 .slider {
   position: absolute;
@@ -354,8 +354,7 @@ onUnload(stop)
   bottom: 8rpx;
   width: calc(50% - 8rpx);
   border-radius: 80rpx;
-  background: linear-gradient(115deg, #079f85, #007362);
-  box-shadow: 0 5rpx 12rpx #00857232;
+  background: var(--color-primary);
   transition: transform 0.24s ease;
 }
 .right {
@@ -375,9 +374,9 @@ onUnload(stop)
   pointer-events: none;
 }
 .context {
-  padding: 16rpx 32rpx;
-  background: #e2f5ef;
-  color: #066858;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
   font-size: 25rpx;
 }
 .context .cut text {
@@ -389,8 +388,8 @@ onUnload(stop)
 .actions,
 .review {
   font-size: 25rpx;
-  color: #526964;
-  margin: 22rpx 4rpx 4rpx;
+  color: var(--color-text-secondary);
+  margin: var(--space-1) 0 0;
 }
 .feed {
   flex: 1;
@@ -401,22 +400,18 @@ onUnload(stop)
   padding: 10rpx 26rpx 30rpx;
 }
 .intro {
-  padding: 9vh 12rpx 0;
+  padding: clamp(16rpx, 4vh, 48rpx) var(--space-2) 0;
   text-align: center;
 }
 .emblem {
-  width: 150rpx;
-  height: 150rpx;
+  width: 128rpx;
+  height: 128rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 36rpx;
-  border: 2rpx solid white;
-  background: linear-gradient(150deg, #ffffffdf, #d9fff1);
+  margin: 0 auto var(--space-3);
+  background: var(--color-surface);
   border-radius: 50%;
-  box-shadow:
-    0 14rpx 42rpx #00735822,
-    0 0 0 20rpx #ffffff59;
 }
 .emblem image {
   width: 108rpx;
@@ -429,16 +424,16 @@ onUnload(stop)
 }
 .intro .sub {
   font-size: 26rpx;
-  margin: 0 0 60rpx;
-  color: #536e68;
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
 }
 .suggest {
-  background: #fffefa;
-  border-radius: 26rpx;
-  padding: 28rpx;
-  margin: 20rpx 0;
-  border: 1px solid #e1ece7;
-  box-shadow: 0 7rpx 20rpx #14534709;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  margin: var(--space-2) 0;
+  border: 1px solid var(--color-border);
+  min-height: 40px;
   text-align: left;
   transition: transform 0.16s;
 }
@@ -451,7 +446,7 @@ onUnload(stop)
   margin-right: 4rpx;
 }
 .arrow {
-  color: #008572;
+  color: var(--color-primary);
   font-size: 34rpx;
   line-height: 1;
 }
@@ -471,56 +466,33 @@ onUnload(stop)
 .sheet {
   padding-bottom: calc(10rpx + env(safe-area-inset-bottom));
 }
-.entry {
-  padding: 10rpx 10rpx 10rpx 32rpx;
-  border-radius: 70rpx;
-  border: 1px solid #cce2da;
-  background: white;
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
-}
-.focused {
-  border-color: #19ad93;
-  box-shadow: 0 0 0 6rpx #00857212;
-}
 .stop {
   display: flex;
   align-items: center;
   gap: 10rpx;
-  background: #e2f5ef;
-  color: #066858;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
 }
 .square {
   width: 19rpx;
   height: 19rpx;
-  background: #008572;
+  background: var(--color-primary);
   border-radius: 4rpx;
-}
-.compose {
-  box-shadow: 0 -10rpx 30rpx #12383108;
-}
-.entry input {
-  font-size: 27rpx;
-}
-.entry button {
-  padding: 14rpx 28rpx;
-  border-radius: 50rpx;
 }
 .hint {
   text-align: center;
   font-size: 21rpx;
-  color: #71827e;
+  color: var(--color-text-tertiary);
 }
 .review {
   margin: 0 0 18rpx;
 }
 .review text {
-  background: #e2f5ef;
-  color: #007662;
-  padding: 14rpx 0;
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+  padding: var(--space-1) 0;
   text-align: center;
-  border: 1px solid #c6e9dd;
+  border: 1px solid var(--color-border-strong);
   border-radius: 50rpx;
   font-size: 25rpx;
   flex: 1;
@@ -528,15 +500,15 @@ onUnload(stop)
 .mask {
   position: fixed;
   inset: 0;
-  background: #192f2d66;
+  background: rgba(22, 31, 46, .4);
   display: flex;
   align-items: flex-end;
   z-index: 8;
 }
 .sheet {
   width: 100%;
-  border-radius: 38rpx 38rpx 0 0;
-  padding: 16rpx 36rpx calc(44rpx + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   animation: rise 0.25s ease-out;
   min-height: 46vh;
 }
@@ -551,7 +523,7 @@ onUnload(stop)
 .grip {
   width: 74rpx;
   height: 8rpx;
-  background: #d6e2dc;
+  background: var(--gray-300);
   border-radius: 10rpx;
   margin: 0 auto 30rpx;
 }
@@ -567,12 +539,12 @@ onUnload(stop)
   border-radius: 30rpx;
   padding: 4rpx 12rpx;
   font-size: 21rpx;
-  background: #e2f5ef;
-  color: #066858;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
 }
 .record .lease {
-  background: #fff1df;
-  color: #a5561a;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-fg);
 }
 .sheet .record {
   padding: 26rpx 0;
@@ -581,20 +553,43 @@ onUnload(stop)
   margin-bottom: 28rpx;
 }
 .sheet textarea {
-  background: #f5f7f5;
+  background: var(--color-surface-muted);
   border-radius: 18rpx;
   width: 100%;
   height: 34vh;
-  border: 1px solid #dceae4;
+  border: 1px solid var(--color-border);
   margin-bottom: 25rpx;
   padding: 20rpx;
 }
 .record {
-  border-top: 1px solid #edf1ee;
+  border-top: 1px solid var(--color-border);
   padding: 18rpx 0;
 }
-.record text {
+.record .remove {
   font-size: 24rpx;
-  color: #b14925;
+  color: var(--color-danger-fg);
+}
+.actions text, .review text, .modes .fill, .sheet .link, .remove, .clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 34px;
+  min-width: 34px;
+}
+.context .cut {
+  min-height: 34px;
+  line-height: 34px;
+}
+.record .fill { min-height: 34px; }
+@media (max-height: 640px) {
+  .intro { padding-top: var(--space-2); }
+  .emblem { width: 92rpx; height: 92rpx; margin-bottom: var(--space-2); }
+  .emblem image { width: 76rpx; height: 76rpx; }
+  .intro .title { font-size: var(--heading-md); margin-bottom: var(--space-1); }
+  .intro .sub { margin-bottom: var(--space-2); }
+  .suggest { padding: var(--space-2) var(--space-3); margin: var(--space-1) 0; }
+  .inside { padding-bottom: var(--space-1); }
+  .review { margin-bottom: var(--space-1); }
 }
 </style>

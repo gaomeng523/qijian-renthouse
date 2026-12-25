@@ -1,9 +1,19 @@
 import { createAiDemo } from './ai-demo.mjs'
+import { formatTime, repairStatuses, repairTypes } from './src/shared.js'
 // Local, non-persistent data for reviewing both clients together.
 const tenant = { userId: 21, nickName: '沈一航', phoneNumber: '13800000001' },
   admin = { userId: 10, nickName: '林悦' }
 let serial = 100
 const now = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 19).replace('T', ' ')
+// 每一期都从原始起租日计算，短月取当月最后一天。
+function plusMonths(ymd, count) {
+  const [year, month, day] = ymd.split('-').map(Number)
+  const target = new Date(0)
+  target.setUTCFullYear(year, month + Number(count), 0)
+  target.setUTCDate(Math.min(day, target.getUTCDate()))
+  return target.toISOString().slice(0, 10)
+}
+
 const houses = [
   '春江花月',
   '绿城桂花园',
@@ -15,6 +25,7 @@ const houses = [
   '东方郡',
 ].map((communityName, i) => ({
   id: i + 1,
+  createTime: '2026-01-' + String(i + 1).padStart(2, '0') + ' 09:00:00',
   title:
     communityName +
     ' · ' +
@@ -31,6 +42,9 @@ const houses = [
   communityName,
   cityName: '杭州',
   cityId: 330100,
+  // 杭州演示点位，仅供本地地图交互预览。
+  latitude: [30.232, 30.269, 30.211, 30.254, 30.284, 30.224, 30.275, 30.247][i],
+  longitude: [120.177, 120.121, 120.199, 120.208, 120.151, 120.155, 120.193, 120.135][i],
   regionName: ['上城区', '西湖区', '滨江区'][i % 3],
   area: [76, 48, 24, 82, 42, 18, 112, 46][i],
   roomNum: ['two', 'one', 'three', 'two', 'one', 'two', 'three', 'one'][i],
@@ -77,12 +91,27 @@ const favorites = [],
   messages = [],
   notices = []
 const eq = (x, y) => String(x) === String(y)
-function notify(content) {
-  notices.unshift({ id: serial++, title: '服务进度更新', content, createTime: now(), isRead: 0 })
+function enrichSnapshot(row) {
+  const house = houses.find((h) => eq(h.id, row.houseId))
+  if (!house) return { ...row }
+  const { cityName, regionName, communityName, area, roomNum, rentType } = house
+  return {
+    ...row, cityName, regionName, communityName, area, roomNum, rentType,
+    currentPrice: house.price,
+    currentStatus: house.status,
+  }
+}
+
+const appointmentTitles = {
+  CONFIRMED: '看房预约已确认',
+  COMPLETED: '已完成看房',
+  CANCELLED: '看房预约已取消',
+}
+function notify(title, content) {
+  notices.unshift({ id: serial++, title, content, createTime: now(), isRead: 0 })
 }
 // 用同一套订单与房源状态演示“解读我的当前租约”。
 const leased = houses[houses.length - 1]
-leased.status = 'RENTING'
 simulate('/order/rental/create', {
   tenantId: tenant.userId,
   tenantName: tenant.nickName,
@@ -92,6 +121,7 @@ simulate('/order/rental/create', {
   leaseMonths: 12,
   contractRemark: '按月支付，押金退还前双方核对水电表底数与维修清单。',
 }).status = 'ACTIVE'
+leased.status = 'RENTING'
 const ai = createAiDemo({ tenant, admin, houses, orders, visits, now, simulate })
 export function simulate(route, p, req, res) {
   if (route.startsWith('/ai/')) return ai(route.slice(4), p, req, res)
@@ -152,18 +182,17 @@ export function simulate(route, p, req, res) {
           (!p.maxPrice || h.price <= p.maxPrice) &&
           (h.title + h.address + h.regionName).includes(p.keyword || ''),
       )
-      if (p.sortBy)
-        a.sort((a, b) =>
-          p.sortBy === 'area_desc'
-            ? b.area - a.area
-            : p.sortBy === 'price_asc'
-              ? a.price - b.price
-              : b.price - a.price,
-        )
+      if (p.sortBy === 'newest') a.sort((a, b) => b.id - a.id)
+      if (p.sortBy === 'area_desc') a.sort((a, b) => b.area - a.area)
+      if (p.sortBy === 'price_asc') a.sort((a, b) => a.price - b.price)
+      if (p.sortBy === 'price_desc') a.sort((a, b) => b.price - a.price)
       return page(a)
     }
     case '/house/nologin/detail':
+      if (!house || !['UP', 'RENTING'].includes(house.status)) throw Error('房源已下架或不可见')
+      return house
     case '/house/admin/detail':
+      if (!house) throw Error('房源不存在')
       return house
     case '/house/admin/status':
       house.status = p.status
@@ -171,7 +200,7 @@ export function simulate(route, p, req, res) {
     case '/house/add_or_edit':
       return house ? Object.assign(house, p).id : add(houses, p).id
     case '/order/favorite/list':
-      return favorites
+      return favorites.map(enrichSnapshot)
     case '/order/favorite/check':
       return favorites.some((f) => eq(f.houseId, p.houseId))
     case '/order/favorite/toggle': {
@@ -190,22 +219,22 @@ export function simulate(route, p, req, res) {
       return true
     }
     case '/order/history/list':
-      return history
+      return history.map(enrichSnapshot)
     case '/order/history/clear':
       history.length = 0
       return true
     case '/order/appointment/list':
       return visits.filter((v) => !p.userId || eq(v.userId, p.userId))
     case '/order/appointment/create':
+      if (!house || house.status !== 'UP') throw Error('当前房源暂不可预约或签约')
       return add(visits, { ...p, houseTitle: house.title, status: 'PENDING' }).id
     case '/order/appointment/status': {
       const r = find(visits)
       r.status = p.status
       if (eq(r.userId, tenant.userId))
         notify(
-          r.houseTitle +
-            ' · ' +
-            { CONFIRMED: '预约已确认', COMPLETED: '已完成看房', CANCELLED: '预约取消' }[p.status],
+          appointmentTitles[r.status] || '看房预约状态更新',
+          [r.houseTitle, formatTime(r.appointTime)].filter(Boolean).join(' · '),
         )
       return true
     }
@@ -220,15 +249,17 @@ export function simulate(route, p, req, res) {
       return tickets
     case '/order/repair/submit':
       return add(tickets, { ...p, status: 'PENDING' }).id
-    case '/order/repair/handle':
-      Object.assign(find(tickets), p)
-      notify('工单处理进度更新 ' + p.handleRemark)
+    case '/order/repair/handle': {
+      const ticket = Object.assign(find(tickets), p)
+      const type = repairTypes[ticket.type] || '服务'
+      const status = repairStatuses[ticket.status] || '进度更新'
+      notify(type + '工单' + status, [ticket.title, p.handleRemark?.trim()].filter(Boolean).join(' · '))
       return true
+    }
     case '/order/rental/list':
       return orders
     case '/order/rental/create': {
-      const d = new Date(p.startDate)
-      d.setUTCMonth(d.getUTCMonth() + p.leaseMonths)
+      if (!house || house.status !== 'UP') throw Error('当前房源暂不可预约或签约')
       return add(orders, {
         ...p,
         orderNo: 'RH' + serial,
@@ -236,7 +267,7 @@ export function simulate(route, p, req, res) {
         monthlyRent: house.price,
         deposit: house.price,
         totalAmount: house.price * 2,
-        endDate: d.toISOString().slice(0, 10),
+        endDate: plusMonths(p.startDate, p.leaseMonths),
         status: 'PENDING_PAY',
       })
     }
@@ -247,19 +278,22 @@ export function simulate(route, p, req, res) {
         h = find(houses, r.houseId)
       if (route.endsWith('pay')) {
         if (r.status !== 'PENDING_PAY' || h.status !== 'UP') throw Error('订单或房源状态已变化')
+        const paidAt = now()
         r.status = 'ACTIVE'
+        r.payTime = paidAt
         h.status = 'RENTING'
         for (let i = r.leaseMonths - 1; i >= 0; i--) {
-          const d = new Date(r.startDate)
-          d.setUTCMonth(d.getUTCMonth() + i)
           add(bills, {
             orderId: r.id,
-            periodNo: i + 1,
             orderNo: r.orderNo,
-            amount: r.monthlyRent,
-            dueDate: d.toISOString().slice(0, 10),
-            billTitle: r.houseTitle + ' 月租',
-            status: i ? 'UNPAID' : 'PAID',
+            houseId: r.houseId,
+            tenantId: r.tenantId,
+            periodNo: i + 1,
+            amount: i === 0 ? r.totalAmount : r.monthlyRent,
+            dueDate: plusMonths(r.startDate, i),
+            billTitle: i === 0 ? `第1期租金（含押金${r.deposit}元）` : `第${i + 1}期租金`,
+            status: i === 0 ? 'PAID' : 'UNPAID',
+            ...(i === 0 ? { payTime: paidAt } : {}),
           })
         }
       } else if (route.endsWith('terminate')) {

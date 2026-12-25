@@ -10,6 +10,7 @@
     "build:admin": "vite build --config admin.config.js",
     "build:h5": "uni build -p h5",
     "build:wx": "uni build -p mp-weixin",
+    "check:wx-release": "node check-release.mjs",
     "build": "npm run build:admin && npm run build:h5 && npm run build:wx"
   },
   "dependencies": {
