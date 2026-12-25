@@ -18,13 +18,25 @@ public class HouseInfoDTO {
 
     private String cityName;
 
+    private Long regionId;
+
+    private String regionName;
+
+    private String communityName;
+
     private String address;
 
     private BigDecimal price;
 
+    private BigDecimal area;
+
     private String rentType;
 
+    private String rentTypeName;
+
     private String roomNum;
+
+    private String roomNumName;
 
     private String position;
 

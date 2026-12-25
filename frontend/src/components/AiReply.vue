@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref, onUnmounted, watch } from 'vue'
-import { api, task, auth, tab, go, photo, toast } from '../api'
+import { api, task, auth, tab, go, toast } from '../api'
+import { formatTime } from '../shared'
+import HomeCard from './HomeCard.vue'
 const props = defineProps({ reply: Object, pending: Boolean, streaming: Boolean })
 const emit = defineEmits(['ask', 'expanded'])
 function compare() {
@@ -152,13 +154,10 @@ const { busy, run: submit } = task(async () => {
       class="paragraph break"
       :class="[line.tone, { heading: line.heading, indented: !!line.marker }]"
       ><text v-if="line.marker" class="marker">{{ line.marker }}</text>
-      <text
-        v-for="(part, j) in line.parts"
-        :key="j"
-        :class="part.kind"
-        @tap="part.kind === 'cite' && showSources(part.text)"
-        >{{ part.text }}</text
-      >
+      <template v-for="(part, j) in line.parts" :key="j">
+        <text v-if="part.kind === 'cite'" class="cite" @tap="showSources(part.text)">{{ part.text }}</text>
+        <text v-else :class="part.kind">{{ part.text }}</text>
+      </template>
     </view>
     <view v-if="streaming" class="cursor" />
     <view v-if="reply.stopped" class="sub">已停止生成</view>
@@ -168,31 +167,7 @@ const { busy, run: submit } = task(async () => {
       <view v-if="!cards.house_cards.length" class="sub"
         >未匹配到上架房源，试试调整预算或区域。</view
       >
-      <view
-        v-for="h in cards.house_cards"
-        :key="h.id"
-        class="listing row"
-        @tap="go('detail?id=' + h.id)"
-      >
-        <view class="photo"
-          ><image
-            mode="aspectFill"
-            :src="h.failed ? '/static/room.jpg' : photo(h.coverImage)"
-            @error="h.failed = true"
-          /><text v-if="h.rentTypeText">{{ h.rentTypeText }}</text></view
-        >
-        <view class="fill">
-          <view class="house-title cut">{{ h.title || '房源详情' }}</view>
-          <view class="sub cut"
-            >{{ h.regionName }} {{ h.communityName }} · {{ h.roomNumText }}
-            {{ h.area || '—' }}㎡</view
-          >
-          <view class="cut"
-            ><text class="tag" v-for="t in (h.tags || []).slice(0, 3)" :key="t">{{ t }}</text></view
-          >
-          <view class="rent">¥{{ h.price ?? '—' }} <text>/ 月</text></view>
-        </view>
-      </view>
+      <HomeCard v-for="h in cards.house_cards" :key="h.id" :item="h" />
       <view v-if="cards.house_cards.length && !pending" class="chips">
         <text class="chip active" v-if="cards.house_cards.length > 1" @tap="compare()"
           >对比前两套</text
@@ -214,7 +189,11 @@ const { busy, run: submit } = task(async () => {
             v-for="h in group"
             :key="h.id"
             class="value break"
-            :class="{ deal: isBest(h, f[1]), equipment: f[1] === 'diff' && h.diff !== '—' }"
+            :class="{
+              money: f[1] === 'price' || f[1] === 'unitPrice',
+              deal: isBest(h, f[1]),
+              equipment: f[1] === 'diff' && h.diff !== '—',
+            }"
             @tap="go('detail?id=' + h.id)"
           >
             {{ h[f[1]] ?? '—' }}<text v-if="isBest(h, f[1])" class="better">更优</text>
@@ -230,17 +209,17 @@ const { busy, run: submit } = task(async () => {
         ><text v-if="action.status === 'SUBMITTED'" class="badge">✓ 预约已提交</text></view
       >
       <view class="subject">{{ action.houseTitle }}</view>
-      <view class="when">{{ action.appointTime }} · {{ action.userName }}</view>
+      <view class="when">{{ formatTime(action.appointTime) }} · {{ action.userName }}</view>
       <template v-if="action.status === 'WAIT_CONFIRM'">
         <view class="field"
-          >手机<input type="number" v-model="action.userPhone" maxlength="11" :disabled="busy"
+          >手机<input class="draft-input" type="number" v-model="action.userPhone" maxlength="11" :disabled="busy"
         /></view>
         <view class="field"
-          >备注<input v-model="action.remark" maxlength="255" placeholder="选填" :disabled="busy"
+          >备注<input class="draft-input" v-model="action.remark" maxlength="255" placeholder="选填" :disabled="busy"
         /></view>
         <view class="end"
-          ><button :disabled="busy" @tap="cancel()">取消</button
-          ><button :disabled="busy || pending" class="primary" @tap="submit()">
+          ><button class="draft-button" :disabled="busy" @tap="cancel()">取消</button
+          ><button :disabled="busy || pending" class="draft-button primary" @tap="submit()">
             {{ busy ? '提交中…' : '确认预约' }}
           </button></view
         >
@@ -287,16 +266,16 @@ const { busy, run: submit } = task(async () => {
 </template>
 <style scoped>
 .answer {
-  background: #fffefa;
-  border: 1px solid #e5eeeb;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   padding: 23rpx;
-  border-radius: 10rpx 34rpx 34rpx;
+  border-radius: var(--radius-lg);
   line-height: 1.72;
   box-shadow: 0 6rpx 22rpx #193a3108;
 }
 .by {
   font-weight: bold;
-  color: #007662;
+  color: var(--color-text-secondary);
   margin-bottom: 14rpx;
   font-size: 26rpx;
   gap: 12rpx;
@@ -337,7 +316,7 @@ const { busy, run: submit } = task(async () => {
   font-size: 32rpx;
   font-weight: bold;
   margin: 20rpx 0 10rpx;
-  color: #066858;
+  color: var(--color-text-secondary);
 }
 .paragraph.indented {
   padding-left: 60rpx;
@@ -354,21 +333,25 @@ const { busy, run: submit } = task(async () => {
 .count,
 .score {
   font-size: 21rpx;
-  color: #007362;
-  background: #e2f5ef;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
   display: inline-block;
   line-height: 1.5;
   padding: 1rpx 10rpx;
   border-radius: 50rpx;
 }
 .cite {
-  vertical-align: 4rpx;
+  display: inline-flex;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  color: var(--color-primary);
   margin: 0 5rpx;
   font-weight: 600;
 }
 .strong,
-.house-title,
-.rent,
 .subject,
 .source-title {
   font-weight: bold;
@@ -396,7 +379,7 @@ const { busy, run: submit } = task(async () => {
 }
 .green {
   background: #e8f7ef;
-  color: #066858;
+  color: var(--color-text-secondary);
   border-color: #19ad93;
 }
 .red .strong,
@@ -405,61 +388,16 @@ const { busy, run: submit } = task(async () => {
   background: none;
   margin-right: 6rpx;
 }
-.listing,
 .sources,
 .draft,
 .compare {
-  background: white;
-  border: 1px solid #e0ece6;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   padding: 16rpx;
   margin-top: 18rpx;
-  border-radius: 24rpx;
+  border-radius: var(--radius-lg);
   font-size: 26rpx;
-  box-shadow: 0 6rpx 18rpx #063e3009;
-}
-.photo {
-  position: relative;
-  width: 182rpx;
-  height: 182rpx;
-  flex: none;
-  overflow: hidden;
-  border-radius: 18rpx;
-}
-.photo image {
-  width: 100%;
-  height: 100%;
-}
-.photo text {
-  position: absolute;
-  left: 0;
-  top: 0;
-  background: #11332dd9;
-  padding: 2rpx 13rpx;
-  font-size: 20rpx;
-  color: white;
-  border-bottom-right-radius: 14rpx;
-}
-.house-title {
-  font-size: 28rpx;
-  line-height: 1.4;
-}
-.listing .sub {
-  margin: 3rpx 0;
-  font-size: 23rpx;
-}
-.tag {
-  margin-right: 6rpx;
-  font-size: 20rpx;
-  padding: 2rpx 9rpx;
-}
-.rent {
-  font-size: 34rpx;
-  color: #e0683b;
-  line-height: 1.35;
-}
-.rent text {
-  font-size: 22rpx;
-  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .chips {
   margin: 24rpx 0 0;
@@ -470,8 +408,7 @@ const { busy, run: submit } = task(async () => {
   padding: 11rpx 20rpx;
   background: #f2fbf6;
 }
-.chip:active,
-.listing:active {
+.chip:active {
   background: #def6ee;
 }
 .compare {
@@ -498,22 +435,25 @@ const { busy, run: submit } = task(async () => {
   z-index: 1;
   width: 144rpx;
   flex: none;
-  color: #56726a;
-  background: #f5f9f6;
-  border-right: 1px solid #e5eeeb;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-muted);
+  border-right: 1px solid var(--color-border);
 }
 .value {
+  min-height: 34px;
   flex: 1;
   min-width: 0;
 }
 .header,
 .header .labels {
-  background: #def4ed;
-  color: #066858;
+  background: var(--color-neutral-bg);
+  color: var(--color-text-secondary);
   font-weight: bold;
 }
+.money {
+  color: var(--color-price);
+}
 .deal {
-  color: #bd5227;
   font-weight: bold;
   background: #fff8ef;
 }
@@ -525,21 +465,21 @@ const { busy, run: submit } = task(async () => {
   margin-left: 5rpx;
 }
 .equipment {
-  color: #008572;
+  color: var(--color-primary);
   font-weight: bold;
 }
 .draft {
-  padding: 0 22rpx 24rpx;
-  border-color: #c9e5dd;
+  padding: 0 var(--space-3) var(--space-3);
+  border-color: var(--color-border);
   overflow: hidden;
 }
 .receipt {
-  background: linear-gradient(110deg, #dbf5ea, #f3faf6);
-  margin: 0 -22rpx;
-  padding: 21rpx 22rpx;
+  background: var(--color-surface-muted);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
   font-weight: bold;
   font-size: 30rpx;
-  color: #066858;
+  color: var(--color-text-secondary);
 }
 .receipt .badge {
   padding: 6rpx 16rpx;
@@ -550,8 +490,8 @@ const { busy, run: submit } = task(async () => {
   font-size: 28rpx;
 }
 .when {
-  color: #506962;
-  border-bottom: 1px dashed #d3e2db;
+  color: var(--color-text-secondary);
+  border-bottom: 1px dashed var(--color-border-strong);
   padding: 6rpx 0 20rpx;
   margin-bottom: 18rpx;
 }
@@ -560,25 +500,26 @@ const { busy, run: submit } = task(async () => {
   padding: 9rpx 0;
   gap: 24rpx;
 }
-.field input {
-  border: 1px solid #d6e6df;
+.field .draft-input {
+  border: 1px solid var(--color-border-strong);
   border-radius: 16rpx;
   padding: 16rpx 20rpx;
-  height: 78rpx;
+  height: max(40px, 88rpx);
   text-align: left;
   font-size: 26rpx;
   min-width: 0;
 }
-.end button {
-  border-radius: 48rpx;
+.end .draft-button {
+  min-height: 40px;
+  border-radius: var(--radius-lg);
   flex: 1;
 }
 .end .primary {
   flex: 2;
 }
 .proof {
-  background: #e2f5ef;
-  color: #066858;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
   border-radius: 16rpx;
   padding: 18rpx;
   font-weight: bold;
@@ -608,7 +549,19 @@ const { busy, run: submit } = task(async () => {
   padding: 5rpx 14rpx;
 }
 .highlighted .snippet {
-  border-color: #008572;
-  background: #e2f5ef;
+  border-color: var(--color-primary);
+  background: var(--color-surface-muted);
 }
+.answer .chip, .answer .link, .proof {
+  min-height: 34px;
+  min-width: 32px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.receipt .badge:not(.PENDING) {
+  color: var(--color-success-fg);
+  background: var(--color-success-bg);
+}
+.proof { color: var(--color-primary); }
 </style>

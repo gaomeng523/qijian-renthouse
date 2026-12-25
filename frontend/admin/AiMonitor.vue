@@ -1,8 +1,8 @@
 <script setup>
-import { computed } from 'vue'
-import { Activity, Timer, Coins, Wrench, Wallet, ChartColumn, ChartPie } from 'lucide-vue-next'
-const props = defineProps({ stats: Object, scenes: Object })
-const num = (n) => (n == null ? '—' : Number(n).toLocaleString('zh-CN'))
+import { computed } from 'vue';
+import { Activity, Timer, Coins, Wrench, Wallet, ChartColumn, ChartPie } from 'lucide-vue-next';
+const props = defineProps({ stats: Object, scenes: Object });
+const num = (n) => (n == null ? '—' : Number(n).toLocaleString('zh-CN'));
 const charts = computed(() =>
   [
     ['requests', '调用量', '次'],
@@ -13,22 +13,27 @@ const charts = computed(() =>
     unit,
     max: Math.max(1, ...props.stats.trends.map((d) => d[key])),
   })),
-)
-const palette = ['#00937c', '#ee895b', '#76b5e3', '#a597d9']
+);
+const palette = [
+  'var(--color-info-fg)',
+  'var(--color-warning-fg)',
+  'var(--color-success-fg)',
+  'var(--gray-600)',
+];
 const distribution = computed(() => {
-  const counts = props.stats.scenes
-  const total = Object.values(counts).reduce((sum, v) => sum + Number(v), 0)
+  const counts = props.stats.scenes;
+  const total = Object.values(counts).reduce((sum, v) => sum + Number(v), 0);
   return Object.keys({ ...props.scenes, ...counts }).map((key, i) => {
-    const count = Number(counts[key] || 0)
+    const count = Number(counts[key] || 0);
     return {
       key,
       name: props.scenes[key] || key,
       count,
-      color: palette[i] || '#8ba5a1',
+      color: palette[i] || 'var(--gray-400)',
       share: total ? (100 * count) / total : 0,
-    }
-  })
-})
+    };
+  });
+});
 </script>
 <template>
   <div class="metrics">
@@ -90,7 +95,9 @@ const distribution = computed(() => {
           tabindex="0"
         >
           {{ num(day[chart.key]) }}
-          <div :style="{ height: (day[chart.key] / chart.max) * 90 + 'px' }"></div>
+          <div
+            :style="{ height: 'calc(' + day[chart.key] / chart.max + ' * 2 * var(--space-6))' }"
+          ></div>
           <small>{{
             day.day === stats.trends[stats.trends.length - 1].day ? '今日' : day.day.slice(5)
           }}</small>
@@ -100,193 +107,174 @@ const distribution = computed(() => {
   </div>
 </template>
 <style scoped>
-.metrics {
-  margin-bottom: 16px;
-}
-article {
-  position: relative;
-  overflow: hidden;
-  border-radius: 17px;
-  padding: 17px 20px;
-  background: linear-gradient(125deg, white 56%, var(--tint));
-  color: #46615c;
-  --accent: #008572;
-  --tint: #e1f6ef;
-}
-article:nth-child(2) {
-  --accent: #d66434;
-  --tint: #fff1e7;
-}
-article:nth-child(3) {
-  --accent: #4888bf;
-  --tint: #e8f4ff;
-}
-article:nth-child(4) {
-  --accent: #7967bd;
-  --tint: #f0ecff;
-}
-article:before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 20px;
-  background: var(--accent);
-  width: 36px;
-  height: 3px;
-  border-radius: 0 0 6px 6px;
-}
-.metrics article svg {
-  float: right;
-  margin: 0;
-  padding: 10px;
-  background: var(--tint);
-  color: var(--accent);
-}
-small {
-  font-size: 12px;
-  font-weight: 400;
-}
-.metrics strong {
-  margin: 3px 0;
-  font-size: 28px;
-  line-height: 1.4;
-}
+.metrics,
 .distribution,
 .charts {
   display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
+.metrics,
 .distribution {
-  grid-template-columns: minmax(0, 3.12fr) 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.split,
-.charts .panel {
-  padding: 16px 20px;
-}
-.line svg {
-  color: var(--g);
-}
-.track,
-.legend {
-  display: flex;
-}
-.track {
-  background: #edf3f1;
-  border-radius: 12px;
-  overflow: hidden;
-  margin: 13px 0 10px;
-  height: 12px;
-}
-.track div {
-  box-shadow: inset -2px 0 white;
-}
-.legend {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 13px;
-  color: #48615b;
-}
-.legend b {
-  color: #192f2d;
-  margin: 0 4px;
-}
-i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  margin-right: 7px;
-}
-.cost {
-  background:
-    radial-gradient(
-      circle at 105% 115%,
-      #ffffff12 30%,
-      transparent 30% 40%,
-      #ffffff0e 40% 41%,
-      transparent 41%
-    ),
-    linear-gradient(125deg, #055a4c, #00937c);
-  color: white;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-}
-.cost svg {
-  position: absolute;
-  right: 20px;
-  top: 22px;
-  color: #a1f4e1;
-}
-.cost strong {
-  font-size: 28px;
-  margin-top: 5px;
+.split {
+  grid-column: span 3;
 }
 .charts {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+article,
+.panel {
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+article,
+.cost {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+article > svg,
+.cost > svg {
+  float: right;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  color: var(--color-info-fg);
+  background: var(--color-info-bg);
+}
+article:nth-child(2) > svg,
+.cost > svg {
+  color: var(--color-neutral-fg);
+  background: var(--color-neutral-bg);
+}
+article:nth-child(3) > svg {
+  color: var(--color-warning-fg);
+  background: var(--color-warning-bg);
+}
+article:nth-child(4) > svg {
+  color: var(--color-success-fg);
+  background: var(--color-success-bg);
+}
+strong {
+  display: block;
+  margin: var(--space-1) 0;
+  color: var(--color-text);
+  font: var(--font-semibold) var(--heading-lg) / var(--line-heading-lg) var(--font-sans);
+}
+.cost strong {
+  clear: both;
+  margin-top: var(--space-4);
+}
+small {
+  font-weight: var(--font-regular);
+  line-height: var(--line-sm);
+}
+.line,
+.track,
+.legend,
+.line b,
+.legend div {
+  display: flex;
+  align-items: center;
+}
+.line,
+.legend {
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.line b {
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+.line svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  color: var(--color-text-secondary);
+}
+.track {
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin: var(--space-3) 0;
+  height: var(--space-2);
+}
+.track div {
+  height: 100%;
+  box-shadow: inset -2px 0 var(--color-surface);
+}
+.legend div {
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+.legend b {
+  color: var(--color-text);
+}
+i {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
 }
 .bars {
   display: flex;
   align-items: end;
-  height: 145px;
-  background: repeating-linear-gradient(0deg, transparent 0 33px, #e5eeeb 34px);
-  font-size: 12px;
-  color: #45615d;
+  height: 136px;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 calc(var(--space-5) - 1px),
+    var(--color-border) var(--space-5)
+  );
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 .bar {
   text-align: center;
   flex: 1;
+  min-width: 0;
   position: relative;
-  outline-color: var(--g);
+  --series: var(--color-info-fg);
+}
+.bar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 .bar div {
-  background: linear-gradient(#69cfba, #c6ede4);
-  border-radius: 7px 7px 2px 2px;
+  background: color-mix(in srgb, var(--series) 55%, var(--color-surface));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   width: 44%;
-  margin: 5px auto;
-  transition: filter 0.18s;
+  margin: var(--space-1) auto;
 }
-.bar:last-child div {
-  background: linear-gradient(#19ad93, #008572);
+.panel:last-child .bar {
+  --series: var(--color-warning-fg);
+}
+.bar:last-child div,
+.bar:hover div,
+.bar:focus div {
+  background: var(--series);
 }
 .bar:last-child,
 .bar:last-child small {
-  color: #007463;
-  font-weight: bold;
-}
-.panel:last-child .bar div {
-  background: linear-gradient(#ffa67e, #ffe6d6);
-}
-.panel:last-child .bar:last-child div {
-  background: linear-gradient(#fc9464, #e0683b);
-}
-.panel:last-child .bar:last-child,
-.panel:last-child .bar:last-child small,
-.charts .panel:last-child svg {
-  color: #c15129;
-}
-.bar:hover div,
-.bar:focus div {
-  filter: saturate(1.5) brightness(0.94);
+  color: var(--series);
+  font-weight: var(--font-semibold);
 }
 .bar:hover:before,
 .bar:focus:before {
   content: attr(data-tip);
   position: absolute;
   white-space: nowrap;
-  color: white;
-  background: #193532;
-  padding: 6px 10px;
+  color: var(--color-surface);
+  background: var(--color-text);
+  padding: var(--space-1) var(--space-2);
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   z-index: 1;
-  font-weight: 400;
+  font-weight: var(--font-regular);
 }
 .bar:first-child:before {
   left: 0;
@@ -296,5 +284,14 @@ i {
   left: auto;
   right: 0;
   transform: none;
+}
+@media (max-width: 1160px) {
+  .metrics strong {
+    font-size: var(--heading-md);
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 </style>

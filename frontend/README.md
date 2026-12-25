@@ -45,6 +45,7 @@
   Remove-Item Env:VITE_API_BASE, Env:UNI_OUTPUT_DIR
   ```
 - 本机联调构建可直接用微信开发者工具导入 dist/build/mp-weixin。当前未绑定真实 AppID。要连接真机，请在 src/manifest.json 的 mp-weixin.appid 中填写自己的 AppID，并按上方云端试用步骤构建。若使用其他环境，可在 .env.local 设置 VITE_API_BASE，直连 Java 网关时省略 /api，通过本项目云端反向代理时保留 /api，地址末尾均不加斜线。配置对应请求和图片域名，按小程序实际能力核对地图及隐私设置。默认回环地址只适用于本机联调。
+- 发布前核对 `src/manifest.json` 的 `mp-weixin.appid`，设置正式 `VITE_API_BASE`，执行 `npm.cmd run build:wx` 后运行 `npm.cmd run check:wx-release`。检查默认扫描 `dist/build/mp-weixin`，如设置了 `UNI_OUTPUT_DIR`，请在清除变量前运行。缺少 AppID 或产物含 `127.0.0.1`、`localhost`、`touristappid` 会报错。默认本机联调构建无需通过此检查。
 - H5 复用小程序业务代码，列表地图模式只在微信端编译。聊天按会话轮询，租客端每 5 秒、管理端每 6 秒刷新一次。后台切换页面或返回列表时可手动刷新。
 - 预约按未来七天的固定时段请求，需管理员确认。程序检查本人同时段重复预约，跨用户容量由业务端决定。租赁流程生成订单，支付为现有接口的模拟记账，未对接微信支付或电子签章。正式发布前仍需验证网关、数据权限、真实图片、真机交互和业务状态流转。
 - 演示室内照片来自 Unsplash，素材记录见图片来源.md。图标使用 Lucide。

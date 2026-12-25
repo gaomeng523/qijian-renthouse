@@ -13,7 +13,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * 报修与投诉反馈控制器
@@ -22,8 +22,10 @@ import java.util.Set;
 @RequestMapping("/repair")
 public class RepairController {
 
-    private static final Set<String> VALID_TYPES = Set.of("REPAIR", "COMPLAINT", "SUGGEST");
-    private static final Set<String> VALID_STATUSES = Set.of("PENDING", "PROCESSING", "RESOLVED", "REJECTED");
+    private static final Map<String, String> TYPE_LABELS = Map.of(
+            "REPAIR", "报修", "COMPLAINT", "投诉", "SUGGEST", "建议");
+    private static final Map<String, String> STATUS_LABELS = Map.of(
+            "PENDING", "待处理", "PROCESSING", "处理中", "RESOLVED", "已解决", "REJECTED", "已驳回");
 
     @Resource
     private HouseRepairMapper repairMapper;
@@ -40,7 +42,7 @@ public class RepairController {
             throw new ServiceException("userId、title、content 不能为空", ResultCode.INVALID_PARA.getCode());
         }
         String type = StringUtils.isNotBlank(req.getType()) ? req.getType().toUpperCase() : "REPAIR";
-        if (!VALID_TYPES.contains(type)) {
+        if (!TYPE_LABELS.containsKey(type)) {
             throw new ServiceException("类型仅支持 REPAIR / COMPLAINT / SUGGEST", ResultCode.INVALID_PARA.getCode());
         }
         HouseRepair entity = new HouseRepair();
@@ -84,7 +86,7 @@ public class RepairController {
      */
     @PostMapping("/handle")
     public R<Boolean> handle(@RequestBody HandleReq req) {
-        if (req.getId() == null || !VALID_STATUSES.contains(req.getStatus())) {
+        if (req.getId() == null || req.getStatus() == null || !STATUS_LABELS.containsKey(req.getStatus())) {
             throw new ServiceException("无效的工单ID或状态", ResultCode.INVALID_PARA.getCode());
         }
         HouseRepair entity = repairMapper.selectById(req.getId());
@@ -95,9 +97,11 @@ public class RepairController {
         entity.setHandleRemark(StringUtils.defaultString(req.getHandleRemark()));
         boolean updated = repairMapper.updateById(entity) > 0;
         if (updated) {
-            notificationHelper.send(entity.getUserId(), "REPAIR", entity.getId(),
-                    "工单处理进度更新", "您的工单《" + entity.getTitle() + "》状态已更新为：" + req.getStatus()
-                            + (StringUtils.isNotBlank(req.getHandleRemark()) ? "，备注：" + req.getHandleRemark() : ""));
+            String type = TYPE_LABELS.getOrDefault(StringUtils.defaultString(entity.getType()), "服务");
+            String title = type + "工单" + STATUS_LABELS.get(req.getStatus());
+            String remark = entity.getHandleRemark().trim();
+            String content = entity.getTitle() + (remark.isBlank() ? "" : " · " + remark);
+            notificationHelper.send(entity.getUserId(), "REPAIR", entity.getId(), title, content);
         }
         return R.ok(updated);
     }

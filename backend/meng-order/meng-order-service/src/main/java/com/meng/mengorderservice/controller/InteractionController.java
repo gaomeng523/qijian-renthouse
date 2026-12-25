@@ -8,15 +8,20 @@ import com.meng.menghouseapi.domain.dto.HouseInfoDTO;
 import com.meng.menghouseapi.feign.HouseFeignClient;
 import com.meng.mengorderservice.domain.entity.HouseBrowseHistory;
 import com.meng.mengorderservice.domain.entity.HouseFavorite;
+import com.meng.mengorderservice.domain.entity.HouseSnapshot;
 import com.meng.mengorderservice.mapper.HouseBrowseHistoryMapper;
 import com.meng.mengorderservice.mapper.HouseFavoriteMapper;
 import jakarta.annotation.Resource;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * 房源收藏与浏览足迹控制器
@@ -80,9 +85,11 @@ public class InteractionController {
      */
     @GetMapping("/favorite/list")
     public R<List<HouseFavorite>> listFavorites(@RequestParam("userId") Long userId) {
-        return R.ok(favoriteMapper.selectList(new LambdaQueryWrapper<HouseFavorite>()
+        List<HouseFavorite> rows = favoriteMapper.selectList(new LambdaQueryWrapper<HouseFavorite>()
                 .eq(HouseFavorite::getUserId, userId)
-                .orderByDesc(HouseFavorite::getCreateTime)));
+                .orderByDesc(HouseFavorite::getCreateTime));
+        enrichHouses(rows);
+        return R.ok(rows);
     }
 
     // ==================== 浏览足迹 ====================
@@ -130,10 +137,12 @@ public class InteractionController {
             @RequestParam("userId") Long userId,
             @RequestParam(value = "limit", required = false, defaultValue = "20") Integer limit) {
         int max = (limit == null || limit < 1 || limit > 100) ? 20 : limit;
-        return R.ok(historyMapper.selectList(new LambdaQueryWrapper<HouseBrowseHistory>()
+        List<HouseBrowseHistory> rows = historyMapper.selectList(new LambdaQueryWrapper<HouseBrowseHistory>()
                 .eq(HouseBrowseHistory::getUserId, userId)
                 .orderByDesc(HouseBrowseHistory::getBrowseTime)
-                .last("LIMIT " + max)));
+                .last("LIMIT " + max));
+        enrichHouses(rows);
+        return R.ok(rows);
     }
 
     /**
@@ -143,6 +152,60 @@ public class InteractionController {
     public R<Boolean> clearHistory(@RequestParam("userId") Long userId) {
         historyMapper.delete(new LambdaQueryWrapper<HouseBrowseHistory>().eq(HouseBrowseHistory::getUserId, userId));
         return R.ok(true);
+    }
+
+    private void enrichHouses(List<? extends HouseSnapshot> rows) {
+        // 1. 按房源编号去重，空列表不调用房源服务
+        List<Long> houseIds = rows.stream().map(HouseSnapshot::getHouseId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (houseIds.isEmpty()) {
+            return;
+        }
+
+        // 2. 一次批量查询，房源服务不可用时仍返回原快照
+        Map<Long, HouseInfoDTO> byId = new HashMap<>();
+        try {
+            R<List<HouseInfoDTO>> resp = houseFeignClient.getHouseInfos(houseIds);
+            if (resp == null || resp.getCode() != ResultCode.SUCCESS.getCode() || resp.getData() == null) {
+                log.warn("批量查询房源失败，保留快照，响应码={}", resp == null ? null : resp.getCode());
+                return;
+            }
+            for (HouseInfoDTO info : resp.getData()) {
+                if (info != null && info.getId() != null) {
+                    byId.put(info.getId(), info);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("批量查询房源失败，保留快照: {}", e.getMessage());
+            return;
+        }
+
+        // 3. 保持原列表顺序，仅补齐缺失的快照字段，不回写数据库
+        for (HouseSnapshot row : rows) {
+            HouseInfoDTO info = byId.get(row.getHouseId());
+            if (info == null) {
+                continue;
+            }
+            row.setCurrentPrice(info.getPrice());
+            row.setCurrentStatus(info.getStatus());
+            row.setCityName(info.getCityName());
+            row.setRegionName(info.getRegionName());
+            row.setCommunityName(info.getCommunityName());
+            row.setArea(info.getArea());
+            row.setRoomNum(info.getRoomNum());
+            row.setRoomNumName(info.getRoomNumName());
+            row.setRentType(info.getRentType());
+            row.setRentTypeName(info.getRentTypeName());
+            if (!StringUtils.hasText(row.getHouseTitle())) {
+                row.setHouseTitle(info.getTitle());
+            }
+            if (row.getHousePrice() == null) {
+                row.setHousePrice(info.getPrice());
+            }
+            if (!StringUtils.hasText(row.getCoverImage())) {
+                row.setCoverImage(info.getCoverImage());
+            }
+        }
     }
 
     private HouseInfoDTO fetchHouseInfo(Long houseId) {

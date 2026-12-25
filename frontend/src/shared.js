@@ -18,6 +18,13 @@ export const labels = {
   COMPLAINT: '投诉',
   SUGGEST: '建议',
 }
+export const repairTypes = { REPAIR: '报修', COMPLAINT: '投诉', SUGGEST: '建议' }
+export const repairStatuses = {
+  PENDING: '待处理',
+  PROCESSING: labels.PROCESSING,
+  RESOLVED: labels.RESOLVED,
+  REJECTED: labels.REJECTED,
+}
 export const dict = {
   rentType: {
     whole: '整租',
@@ -66,6 +73,51 @@ export function query(obj) {
     .map(([k, v]) => k + '=' + encodeURIComponent(v))
     .join('&')
 }
+export const depositOf = (h) => (h?.price === '' ? null : h?.price)
+
+// 接口的到期日为 YYYY-MM-DD，按自然日比较，避免时区转换导致提前逾期。
+function isOverdue(bill, today) {
+  return bill.status === 'UNPAID' && !!bill.dueDate && bill.dueDate < today
+}
+
+export function billSummary(bills, today) {
+  let unpaid = 0
+  let overdue = 0
+  for (const bill of bills) {
+    if (bill.status !== 'UNPAID') continue
+    unpaid++
+    if (isOverdue(bill, today)) overdue++
+  }
+  return { unpaid, overdue }
+}
+
+export function splitBills(bills, today) {
+  const pending = bills.filter((bill) => bill.status === 'UNPAID')
+  pending.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.periodNo - b.periodNo)
+  const next = []
+  const others = []
+  const seen = new Set()
+  for (const bill of pending) {
+    const key = String(bill.orderId ?? bill.orderNo ?? bill.id)
+    const group = seen.has(key) ? others : next
+    group.push({ ...bill, overdue: isOverdue(bill, today) })
+    seen.add(key)
+  }
+  for (const bill of bills) {
+    if (bill.status !== 'UNPAID') others.push(bill)
+  }
+  return { next, others }
+}
+
+// 从起租日直接推算目标月，月末按目标月最后一天截断。
+export function leaseEndDate(start, months) {
+  const [year, month, day] = start.split('-').map(Number)
+  const target = new Date(0)
+  target.setUTCFullYear(year, month + Number(months), 0)
+  target.setUTCDate(Math.min(day, target.getUTCDate()))
+  return target.toISOString().slice(0, 10)
+}
+
 export function display(h) {
   const a = { ...h }
   for (const k of ['rentType', 'roomNum', 'position', 'rentTime'])
@@ -75,6 +127,13 @@ export function display(h) {
     ? h.deviceNames
     : (h.devices || []).map((t) => dict.devices[t] || t)
   return a
+}
+export function formatTime(value) {
+  if (typeof value !== 'string') return value
+  const match = value.match(/^(?:(\d{4}-\d{2}-\d{2})[ T])?(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/)
+  if (!match) return value
+  const [, date, time] = match
+  return date ? date + ' ' + time : time
 }
 export function peer(session, from) {
   return from === 'app'

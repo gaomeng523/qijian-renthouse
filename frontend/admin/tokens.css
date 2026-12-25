@@ -1,0 +1,80 @@
+:root {
+  --color-primary: #008572;
+  --color-primary-hover: #006f60;
+  --color-primary-active: #00594e;
+  --color-primary-subtle: #e6f6f3;
+  --color-primary-border: #88d3c6;
+  --color-on-primary: #fff;
+
+  --gray-0: #fff;
+  --gray-50: #f7f8fa;
+  --gray-100: #f1f3f6;
+  --gray-200: #e4e7ec;
+  --gray-300: #cbd1da;
+  --gray-400: #98a2b3;
+  --gray-500: #667085;
+  --gray-600: #475467;
+  --gray-700: #344054;
+  --gray-800: #222e40;
+  --gray-900: #161f2e;
+  --color-text: var(--gray-900);
+  --color-text-secondary: var(--gray-600);
+  --color-text-tertiary: var(--gray-500);
+  --color-border: var(--gray-200);
+  --color-border-strong: var(--gray-300);
+  --color-bg: var(--gray-100);
+  --color-surface: var(--gray-0);
+  --color-surface-muted: var(--gray-50);
+
+  --color-success-fg: #23733b;
+  --color-success-bg: #edf9ef;
+  --color-success-border: #bce6c6;
+  --color-warning-fg: #924f08;
+  --color-warning-bg: #fff7e6;
+  --color-warning-border: #f5d599;
+  --color-danger-fg: #b42318;
+  --color-danger-bg: #fff1f0;
+  --color-danger-border: #ffc9c5;
+  --color-info-fg: #2059ad;
+  --color-info-bg: #eef5ff;
+  --color-info-border: #bfd8ff;
+  --color-neutral-fg: var(--gray-600);
+  --color-neutral-bg: var(--gray-100);
+  --color-neutral-border: var(--gray-200);
+
+  /* 0 = none, 1 = half step, 2–7 = (index - 1) × 8px. */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 40px;
+  --space-7: 48px;
+
+  --font-sans: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: Consolas, monospace;
+  --text-sm: 12px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --heading-sm: 18px;
+  --heading-md: 20px;
+  --heading-lg: 24px;
+  --line-sm: 16px;
+  --line-md: 22px;
+  --line-lg: 24px;
+  --line-heading-sm: 26px;
+  --line-heading-md: 28px;
+  --line-heading-lg: 32px;
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --focus-ring: 0 0 0 3px rgb(0 133 114 / 24%);
+  --shadow-lg: -8px 0 32px rgb(22 31 46 / 12%);
+  --color-backdrop: rgb(22 31 46 / 36%);
+}

@@ -7,6 +7,12 @@
         "enablePullDownRefresh": true
       }
     },
+    // #ifdef MP-WEIXIN
+    {
+      "path": "pages/map",
+      "style": { "navigationBarTitleText": "地图找房", "disableScroll": true }
+    },
+    // #endif
     {
       "path": "pages/favorites",
       "style": {
@@ -56,7 +62,8 @@
     {
       "path": "pages/chat",
       "style": {
-        "navigationBarTitleText": "在线咨询"
+        "navigationBarTitleText": "在线咨询",
+        "disableScroll": true
       }
     },
     {

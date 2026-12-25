@@ -19,8 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * 预约看房控制器
@@ -29,7 +30,9 @@ import java.util.Set;
 @RequestMapping("/appointment")
 public class AppointmentController {
 
-    private static final Set<String> VALID_STATUSES = Set.of("CONFIRMED", "COMPLETED", "CANCELLED");
+    private static final Map<String, String> STATUS_TITLES = Map.of(
+            "CONFIRMED", "看房预约已确认", "COMPLETED", "已完成看房", "CANCELLED", "看房预约已取消");
+    private static final DateTimeFormatter APPOINT_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @Resource
     private HouseAppointmentMapper appointmentMapper;
@@ -78,7 +81,7 @@ public class AppointmentController {
      */
     @PostMapping("/status")
     public R<Boolean> updateStatus(@RequestBody StatusReq req) {
-        if (req.getId() == null || req.getStatus() == null || !VALID_STATUSES.contains(req.getStatus())) {
+        if (req.getId() == null || req.getStatus() == null || !STATUS_TITLES.containsKey(req.getStatus())) {
             throw new ServiceException("无效的预约ID或状态", ResultCode.INVALID_PARA.getCode());
         }
         HouseAppointment entity = appointmentMapper.selectById(req.getId());
@@ -92,8 +95,11 @@ public class AppointmentController {
         if (!allowed || appointmentMapper.updateStatus(entity.getId(), oldStatus, status) != 1) {
             throw new ServiceException(ResultCode.APPOINTMENT_STATUS_ERROR);
         }
-        notificationHelper.send(entity.getUserId(), "APPOINTMENT", entity.getId(),
-                "看房预约状态更新", "您的预约（" + StringUtils.defaultString(entity.getHouseTitle()) + "）状态已更新为：" + status);
+        String content = StringUtils.defaultString(entity.getHouseTitle());
+        if (entity.getAppointTime() != null) {
+            content += " · " + entity.getAppointTime().format(APPOINT_TIME);
+        }
+        notificationHelper.send(entity.getUserId(), "APPOINTMENT", entity.getId(), STATUS_TITLES.get(status), content);
         return R.ok(true);
     }
 

@@ -210,17 +210,20 @@ public class HouseServiceImpl implements IHouseService {
         // C 端详情走 Caffeine + Redis 二级缓存（含空值防穿透）
         if (!admin) {
             if (isNullCached(id)) {
-                throw new ServiceException("房源不存在或已下架", ResultCode.HOUSE_STATUS_ERROR.getCode());
+                throw invisibleHouse();
             }
             String detailKey = HouseConstants.CACHE_HOUSE_DETAIL_PREFIX + id;
+            HouseDetailVO cached = null;
             try {
-                HouseDetailVO cached = CacheUtil.getL2Cache(
+                cached = CacheUtil.getL2Cache(
                         redisService, detailKey, new TypeReference<HouseDetailVO>() {}, caffeineCache);
-                if (cached != null) {
-                    return cached;
-                }
             } catch (Exception e) {
                 log.warn("读取房源详情二级缓存失败, id={}, 回源DB: {}", id, e.getMessage());
+            }
+            // 可见性校验放在缓存异常处理之外，避免拒绝访问后继续回源。
+            if (cached != null) {
+                requirePublicDetail(id, cached.getStatus());
+                return cached;
             }
         }
 
@@ -228,12 +231,12 @@ public class HouseServiceImpl implements IHouseService {
         if (house == null || Objects.equals(house.getIsDeleted(), HouseConstants.DELETED)) {
             if (!admin) {
                 setNullCache(id);
+                throw invisibleHouse();
             }
             throw new ServiceException("房源不存在", ResultCode.DATA_NOT_FOUND.getCode());
         }
-        if (!admin && !HouseConstants.STATUS_UP.equals(house.getStatus())) {
-            setNullCache(id);
-            throw new ServiceException("房源已下架或不可见", ResultCode.HOUSE_STATUS_ERROR.getCode());
+        if (!admin) {
+            requirePublicDetail(id, house.getStatus());
         }
 
         Map<String, Map<String, String>> dictMap = loadDictValueMap();
@@ -305,8 +308,36 @@ public class HouseServiceImpl implements IHouseService {
         if (house == null || Objects.equals(house.getIsDeleted(), HouseConstants.DELETED)) {
             return null;
         }
+        return toHouseInfo(house, loadDictValueMap());
+    }
+
+    @Override
+    public List<HouseInfoDTO> getHouseInfos(List<Long> ids) {
+        // 1. 收藏和足迹保留下架、出租中的房源，仅排除已删除的房源
+        if (CollectionUtils.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        List<Long> houseIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (houseIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<House> houses = houseMapper.selectList(new LambdaQueryWrapper<House>()
+                .in(House::getId, houseIds)
+                .eq(House::getIsDeleted, HouseConstants.NOT_DELETED));
+        if (houses.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 2. 同一批房源共用一次字典查询
+        Map<String, Map<String, String>> dict = loadDictValueMap();
+        return houses.stream().map(house -> toHouseInfo(house, dict)).toList();
+    }
+
+    private HouseInfoDTO toHouseInfo(House house, Map<String, Map<String, String>> dict) {
         HouseInfoDTO dto = new HouseInfoDTO();
         BeanUtils.copyProperties(house, dto);
+        dto.setRoomNumName(lookupDict(dict, HouseConstants.DICT_ROOM_NUM, house.getRoomNum()));
+        dto.setRentTypeName(lookupDict(dict, HouseConstants.DICT_RENT_TYPE, house.getRentType()));
         return dto;
     }
 
@@ -541,6 +572,17 @@ public class HouseServiceImpl implements IHouseService {
         } catch (Exception e) {
             log.warn("删除缓存失败, key={}: {}", key, e.getMessage());
         }
+    }
+
+    private void requirePublicDetail(Long id, String status) {
+        if (!HouseConstants.STATUS_UP.equals(status) && !HouseConstants.STATUS_RENTING.equals(status)) {
+            setNullCache(id);
+            throw invisibleHouse();
+        }
+    }
+
+    private ServiceException invisibleHouse() {
+        return new ServiceException("房源已下架或不可见", ResultCode.HOUSE_STATUS_ERROR.getCode());
     }
 
     private boolean isNullCached(Long houseId) {

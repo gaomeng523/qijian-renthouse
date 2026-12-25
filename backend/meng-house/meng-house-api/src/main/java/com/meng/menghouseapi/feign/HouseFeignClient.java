@@ -52,6 +52,10 @@ public interface HouseFeignClient {
     @PostMapping("/nologin/list")
     R<BasePageVO<HouseListItemVO>> searchList(@RequestBody @Validated HouseSearchReqDTO reqDTO);
 
+    /** 批量查询未删除房源的基础信息，包含下架和出租中的房源。 */
+    @PostMapping("/internal/infos")
+    R<List<HouseInfoDTO>> getHouseInfos(@RequestBody(required = false) List<Long> ids);
+
     /** 按编号批量读取上架详情，单条传一个编号，空结果表示不可见。 */
     @PostMapping("/internal/up-details")
     R<List<HouseDetailVO>> upDetails(@RequestBody List<Long> ids);
