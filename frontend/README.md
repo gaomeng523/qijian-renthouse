@@ -24,6 +24,8 @@
 | demo/server.mjs、demo/gateway.mjs | 本机静态服务与网关转发，默认只监听回环地址 |
 | demo/simulation.mjs、photos | 独立演示服务及示意图 |
 | dist/admin、dist/build/h5、dist/build/mp-weixin | 三个编译目录 |
+| scripts | 图标生成与微信构建产物检查 |
+| tests/smoke | 在 frontend 目录执行 `npm run test:smoke` 检查业务规则和流式解析 |
 | tests/smoke/smoke.py | Chrome 自动化测试，使用临时演示服务 5193，依赖 Python Playwright 和本机 Chrome |
 
 ## 连接 Java 服务

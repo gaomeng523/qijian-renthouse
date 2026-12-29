@@ -1,12 +1,20 @@
-# 栖间 · 智能租住导购 Agent 与合同排雷混合 RAG 系统
+# 栖间租房 · 基于 Spring Cloud 与 Spring AI 的智能租住平台
 
-栖间在找房、咨询、预约看房、签约、账单与报修等交易服务之上构建了 `meng-ai`。租客通过 **多轮 Tool Calling** 找房、对比房源，跨端 SSE 协议将结果流式呈现为卡片。预约采用 **Human-in-the-Loop**，租客确认后才能消费 Redis Lua 单次令牌。
+[![CI](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/ci.yml?query=branch%3Amain) [![MySQL + Redis](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/integration-test.yml/badge.svg?branch=main)](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/integration-test.yml?query=branch%3Amain) [![离线评测](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/ai-eval.yml/badge.svg?branch=main)](https://github.com/gaomeng523/qijian-renthouse/actions/workflows/ai-eval.yml?query=branch%3Amain) [![MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-合同审查按 Markdown 标题层级组织条款，通过 **Qdrant + MySQL ngram + RRF + 百炼 Rerank** 找到可核对的原文。`ai-eval` 用同一批样本对照在线与离线检索效果，并检查工具调用和写入权限。
+我独立开发了栖间的交易系统和智能租住顾问。第一阶段完成房源、咨询、预约、签约、账单、报修与退租，连接租客小程序、H5 和运营后台。第二阶段接入 Spring AI，让租客能多轮找房、比较房源、确认预约，并核对合同条款引用。
+
+[在线预览](#在线预览) · [系统架构](#系统架构) · [消融实验](#消融评测与工程验证) · [本地体验](#快速体验与本地联调) · [测试指南](tests/README.md)
+
+## 核心实现
+
+- **确认后预约**　模型生成预约草稿，租客确认时通过 [Redis Lua](backend/meng-ai/meng-ai-service/src/main/java/com/meng/mengaiservice/agent/confirm/ActionConfirmManager.java) 校验身份并单次消费令牌。[订单服务](backend/meng-order/meng-order-service/src/main/java/com/meng/mengorderservice/service/impl/AppointmentServiceImpl.java)在事务中依次锁定租客与房源，复查房态和时段冲突。
+- **房源变更同步**　[消息消费者](backend/meng-ai/meng-ai-service/src/main/java/com/meng/mengaiservice/sync/mq/HouseVectorSyncConsumer.java)收到 RabbitMQ 通知后回查最新房态，再更新向量索引。展示卡片前再次核对价格和上架状态。
+- **合同引用检索**　[混合检索](backend/meng-ai/meng-ai-service/src/main/java/com/meng/mengaiservice/rag/service/impl/HybridRetrievalServiceImpl.java)融合 MySQL 关键词与 Qdrant 向量召回。25 道人工设计的租务题中，在线模型组的 Recall@3 从纯向量的 23/25 提高到 24/25。
 
 `Java 17` · `Spring Boot 3.3` · `Spring Cloud Gateway / Nacos / OpenFeign` · `Spring AI 1.0` · `阿里云百炼 (Qwen / text-embedding-v3 / gte-rerank)` · `Qdrant` · `Redis Lua` · `RabbitMQ` · `Vue 3` · `uni-app (微信小程序 & H5)`
 
-## 界面实机预览
+## 本地演示截图
 
 ### 租客端 · AI 租住顾问
 
@@ -34,7 +42,7 @@
 
 验证码登录、业务写入与真实模型调用仅向白名单网络开放。在本地运行 `npm run demo` 即可免密钥体验双端。以上截图来自该演示服务，检索分数、用量和费用均为模拟数据。
 
-## 系统架构与核心 AI 工程设计
+## 系统架构
 
 ```mermaid
 flowchart TB
@@ -90,26 +98,28 @@ flowchart TB
 
 [离线报告](ai-eval/reports/AI离线评测与消融实验报告.md) · [在线报告](ai-eval/reports/online/AI在线评测与消融实验报告.md) · [评测说明](ai-eval/README.md)
 
-## 工程边界与仓库导航
-
-基础交易微服务（`meng-gateway`、`meng-admin`、`meng-portal`、`meng-house`、`meng-chat`、`meng-order`、`meng-file`）提供房源、咨询、预约、签约、账单与报修能力。在此基础上独立构建 `meng-ai` 智能体与混合 RAG 服务、跨服务内部鉴权与预约确认契约、租客端流式界面和管理端 AI 中心，重构双端视觉与状态契约，并建立 `ai-eval` 评测与 `tests` 自动化联调体系。
+## 仓库导航
 
 | 目录 | 内容 |
 | --- | --- |
 | [backend/meng-ai](backend/meng-ai) | 导购工具、确认令牌、知识检索及调用审计 |
-| [backend](backend) | 网关、交易服务、初始化与部署 |
+| [backend/meng-order](backend/meng-order) | 预约、订单、账单与租务处理 |
+| [backend/meng-house](backend/meng-house) | 房源查询、发布与变更事件 |
+| [backend](backend) | 网关、管理、租客、聊天、文件等服务及部署配置 |
 | [ai-eval](ai-eval) | 样本、消融实验与报告 |
 | [frontend/src](frontend/src) | 微信小程序与 H5 |
 | [frontend/admin](frontend/admin) | Vue 3 运营后台 |
 | [docs](docs) | 规划、需求、架构、部署与验收 |
-| [tests](tests) | 回归与集成测试 |
+| [frontend/demo](frontend/demo) | 本地模拟数据与网关转发 |
+| [tests](tests) | 打包回归、独立数据库与网关联调 |
+| [frontend/tests/smoke](frontend/tests/smoke) | 浏览器流程、业务规则及 SSE 冒烟测试 |
 | [prototype](prototype) | 双端原型与设计说明 |
 
 ## 快速体验与本地联调
 
-### 30 秒免密钥体验双端与 AI 闭环
+### 免密钥运行租客端和管理端
 
-在 `frontend` 目录执行 `npm ci && npm run build && npm run demo`。30 秒指完成构建后启动并打开页面的时间。双端共享 Node 进程内存，重启后复位。
+在 `frontend` 目录执行 `npm ci && npm run build && npm run demo`。双端共享 Node 进程内存，重启后复位。
 
 1. 打开[租客端](http://127.0.0.1:5188/preview)，进入「AI 找房」，用体验租客账号登录，选择 4500 元以内整租，再点「对比前两套」。
 2. 输入「帮我约明天下午3点看第一套」，核对信息后点「确认预约」。进入[演示后台](http://127.0.0.1:5188/)，在「看房预约」核对新增记录。
@@ -124,17 +134,10 @@ flowchart TB
 
 ### 自动化回归测试
 
-在仓库根目录运行。浏览器测试需要前端构建产物、Python Playwright 和 Chrome。
-
-```sh
-python -B -X utf8 tests/run.py
-python -B -X utf8 tests/integration.py
-python frontend/tests/smoke/smoke_ai.py
-node frontend/tests/smoke/smoke_stream.mjs
-```
+[测试指南](tests/README.md)列出每条命令的前置条件和验证范围。推送与拉取请求分别运行 [Java 与前端构建](.github/workflows/ci.yml)、[MySQL 与 Redis 集成测试](.github/workflows/integration-test.yml)、[无密钥离线评测](.github/workflows/ai-eval.yml)。
 
 ### 使用边界与素材许可
 
 本项目提供开发与演示配置。短信使用限定测试号码，支付为模拟记账。OSS、地图、微信和真实短信需要自行申请并配置。示例配置、测试验证码和免鉴权的本地中间件仅限隔离环境。请勿上传真实数据、部署包或密钥。
 
-演示照片见[图片来源](frontend/图片来源.md)，图标许可见 [Lucide](frontend/LICENSE-lucide.txt)。
+本项目原创代码采用 [MIT 许可证](LICENSE)。第三方依赖、照片与图标保留各自的授权条件。演示照片见[图片来源](frontend/图片来源.md)，图标许可见 [Lucide](frontend/LICENSE-lucide.txt)。

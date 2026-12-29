@@ -4,7 +4,7 @@
 
 ## 一键执行
 
-从仓库根目录运行。准备 JDK 17、Maven 和 Node.js（已验证 24），设置 `JAVA_HOME`，无需安装 npm 依赖。脚本依次检查 `../backend` 和 `../meng-renthouse-java-master`，以 AI 服务的 POM 确认目录。优先使用 PATH 中的 `mvn.cmd`，也会查找与 JDK 同一父目录下的 IDEA 内置 Maven。可用 `-Maven` 指定命令路径。
+从仓库根目录运行。准备 JDK 17、Maven 和 Node.js（已验证 24），设置 `JAVA_HOME`，无需安装 npm 依赖。脚本依次检查 `../backend` 和 `../meng-renthouse-java-master`，以 AI 服务的 POM 确认目录。Windows 优先使用 PATH 中的 `mvn.cmd`，也会查找与 JDK 同一父目录下的 IDEA 内置 Maven。Linux 和 macOS 使用 `mvn`。可用 `-Maven` 指定命令路径。
 
 [阅读在线报告](reports/online/AI在线评测与消融实验报告.md) · [查看在线指标](reports/online/eval_metrics.json)
 
