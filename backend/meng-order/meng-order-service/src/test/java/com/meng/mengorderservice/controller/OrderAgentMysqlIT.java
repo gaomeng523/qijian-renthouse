@@ -24,7 +24,9 @@ import static org.mockito.Mockito.when;
 
 /** 独立 MySQL 库验证订单契约、真实 SQL 与账号隔离，合成数据随事务回滚。 */
 @EnabledIfSystemProperty(named = "ai.test.mysql.port", matches = "[1-9][0-9]{4}")
+@EnabledIfSystemProperty(named = "ai.test.redis.port", matches = "[1-9][0-9]{4}")
 @SpringBootTest(properties = {
+        "spring.data.redis.host=127.0.0.1", "spring.data.redis.port=${ai.test.redis.port}",
         "spring.cloud.nacos.config.enabled=false", "spring.cloud.nacos.discovery.enabled=false",
         "spring.cloud.discovery.enabled=false",
         "spring.datasource.url=jdbc:mysql://127.0.0.1:${ai.test.mysql.port}/renthousejava_dev",

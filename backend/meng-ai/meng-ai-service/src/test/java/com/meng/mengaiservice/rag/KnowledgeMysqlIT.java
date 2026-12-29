@@ -24,7 +24,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 显式指定隔离 MySQL 空库端口时才运行，使用专用测试库。 */
 @EnabledIfSystemProperty(named = "ai.test.mysql.port", matches = "[1-9][0-9]{4}")
+@EnabledIfSystemProperty(named = "ai.test.redis.port", matches = "[1-9][0-9]{4}")
 @SpringBootTest(properties = {
+        "spring.data.redis.host=127.0.0.1", "spring.data.redis.port=${ai.test.redis.port}",
         "spring.cloud.nacos.config.enabled=false", "spring.cloud.nacos.discovery.enabled=false",
         "spring.cloud.discovery.enabled=false", "spring.rabbitmq.listener.simple.auto-startup=false",
         "spring.datasource.url=jdbc:mysql://127.0.0.1:${ai.test.mysql.port}/renthousejava_dev",
