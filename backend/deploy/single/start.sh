@@ -47,7 +47,7 @@ SQL
     touch .prepared
 }
 
-[[ -f templates/web && -f compose.yaml && -f web/server.mjs ]] || fail "请先解压完整的试用包。"
+[[ -f templates/web && -f compose.yaml && -f web/demo/server.mjs ]] || fail "请先解压完整的试用包。"
 for tool in openssl sha256sum; do command -v "$tool" >/dev/null || fail "缺少 $tool"; done
 if [[ "${1:-}" == --prepare-only ]]; then
     [[ ! -e .env && ! -e init && ! -e admin.txt ]] || fail "已初始化，拒绝覆盖。"

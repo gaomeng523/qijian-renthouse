@@ -161,7 +161,7 @@ def start_stack():
     for name in names:
         start_app(name)
     key=os.environ['ADMIN_AES_KEY']
-    start('ui',['node',ui/'server.mjs'], ADMIN_AES_KEY=key, PORT=str(ports['ui']), GATEWAY=f"http://{host}:{ports['gateway']}")
+    start('ui',['node',ui/'demo/server.mjs'], ADMIN_AES_KEY=key, PORT=str(ports['ui']), GATEWAY=f"http://{host}:{ports['gateway']}")
     require(lambda:all(running(ports[n]) for n in names+['ui']),'6 Java services + frontend')
     def check_gateway():
         with urllib.request.urlopen(urllib.request.Request(base+'/api/portal/home/nologin/houses',data=b'{}',headers={'Content-Type':'application/json'}),timeout=4) as r:

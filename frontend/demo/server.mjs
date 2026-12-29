@@ -6,7 +6,7 @@ import { gateway } from './gateway.mjs'
 const demo = process.argv.includes('--demo')
 const simulate = demo ? (await import('./simulation.mjs')).simulate : null
 const port = Number(process.env.PORT || (demo ? 5188 : 5189))
-const root = path.dirname(fileURLToPath(import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript',

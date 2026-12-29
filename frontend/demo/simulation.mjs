@@ -1,5 +1,5 @@
 import { createAiDemo } from './ai-demo.mjs'
-import { formatTime, repairStatuses, repairTypes } from './src/shared.js'
+import { formatTime, repairStatuses, repairTypes } from '../src/shared.js'
 // Local, non-persistent data for reviewing both clients together.
 const tenant = { userId: 21, nickName: '沈一航', phoneNumber: '13800000001' },
   admin = { userId: 10, nickName: '林悦' }

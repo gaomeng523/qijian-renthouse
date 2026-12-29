@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { simulate } from './simulation.mjs'
-import { billSummary, splitBills } from './src/shared.js'
+import { simulate } from '../../demo/simulation.mjs'
+import { billSummary, splitBills } from '../../src/shared.js'
 
 const today = '2026-12-24'
 const bills = [

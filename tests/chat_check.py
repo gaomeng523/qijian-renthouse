@@ -10,7 +10,7 @@ with socket.socket() as sock:
     port = sock.getsockname()[1]
 base = f"http://127.0.0.1:{port}"
 frontend = Path(__file__).resolve().parents[1] / "frontend"
-server = subprocess.Popen(["node", "server.mjs", "--demo"], cwd=frontend, env=dict(os.environ, PORT=str(port)))
+server = subprocess.Popen(["node", "demo/server.mjs", "--demo"], cwd=frontend, env=dict(os.environ, PORT=str(port)))
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome")

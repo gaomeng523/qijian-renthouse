@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { listVisits, visitTime } from './src/visits.js'
+import { listVisits, visitTime } from '../../src/visits.js'
 
 const now = visitTime('2026-12-24 10:30:00')
 const rows = [

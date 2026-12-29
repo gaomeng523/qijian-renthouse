@@ -12,7 +12,7 @@
 - 消息页顶部可回到助手，详情页「问问 AI 这套房」会携带当前房源。导购支持带摘要转人工。切换到租务模式可解读演示账号已有的东方郡租约，或粘贴不含隐私的虚构条款，展开查看出处。
 - 管理端「AI 中心」提供监控、知识库和召回调试。「租客管理」详情与「在线咨询」回复抽屉内可查看画像。演示模式采用内存文档与本地匹配规则，向量分、重排分、用量、费用和历史统计均为模拟值，重启后复位。
 - `npm.cmd start` 仅转发真实接口。请按[本地说明](../backend/deploy/local/README-local.md#启动-ai-服务)启动 meng-ai 和 Qdrant，核对 09-ai-schema.sql 和 Nacos 的 AI 配置。网关需放行 /ai/nologin/** 并透传 SSE，任一额外反向代理也需禁用事件流缓冲。
-- 在 frontend 目录执行 npm.cmd run build 后运行 python smoke_ai.py（需要 Playwright 和本机 Chrome）。脚本会在随机回环端口启动并关闭演示服务。node smoke_stream.mjs 可独立验证 UTF-8 分块解析和网关首帧透传。
+- 在 frontend 目录执行 npm.cmd run build 后运行 python tests/smoke/smoke_ai.py（需要 Playwright 和本机 Chrome）。脚本会在随机回环端口启动并关闭演示服务。node tests/smoke/smoke_stream.mjs 可独立验证 UTF-8 分块解析和网关首帧透传。
 
 ## 项目结构
 
@@ -21,10 +21,10 @@
 | admin | Vue 3 管理端，预约、房源、咨询、租客、订单、账单、工单、参数查看和统计 |
 | src | uni-app 租客端，编译为微信小程序和 H5，页面注册在 pages.json |
 | src/shared.js | 两端共用的状态、字典和会话转换 |
-| server.mjs、gateway.mjs | 本机静态服务与网关转发，默认只监听回环地址 |
-| simulation.mjs、photos | 独立演示服务及示意图 |
+| demo/server.mjs、demo/gateway.mjs | 本机静态服务与网关转发，默认只监听回环地址 |
+| demo/simulation.mjs、photos | 独立演示服务及示意图 |
 | dist/admin、dist/build/h5、dist/build/mp-weixin | 三个编译目录 |
-| smoke.py | Chrome 自动化测试，使用临时演示服务 5193，依赖 Python Playwright 和本机 Chrome |
+| tests/smoke/smoke.py | Chrome 自动化测试，使用临时演示服务 5193，依赖 Python Playwright 和本机 Chrome |
 
 ## 连接 Java 服务
 

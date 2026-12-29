@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { once } from 'node:events'
-import { gateway } from './gateway.mjs'
-import { byteReader, frames } from './src/sse.js'
+import { gateway } from '../../demo/gateway.mjs'
+import { byteReader, frames } from '../../src/sse.js'
 
 const message =
   'event: delta\r\ndata: {"content":\r\ndata: "栖间🔴"}\r\n\r\nevent: done\ndata: {}\n\n'

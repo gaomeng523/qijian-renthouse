@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { simulate } from './simulation.mjs'
+import { simulate } from '../../demo/simulation.mjs'
 
 const list = (sortBy) => simulate('/portal/home/nologin/houses', { pageSize: 20, sortBy }).list
 const detail = (id) => simulate('/house/nologin/detail', { id })

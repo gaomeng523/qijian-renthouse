@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { simulate } from './simulation.mjs'
+import { simulate } from '../../demo/simulation.mjs'
 
 const user = { userId: 21 }
 const list = () => simulate('/order/notification/list', user)

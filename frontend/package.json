@@ -2,16 +2,16 @@
   "name": "qijian",
   "private": true,
   "scripts": {
-    "test:smoke": "node --test \"smoke_*.mjs\"",
-    "demo": "node server.mjs --demo",
-    "start": "node server.mjs",
+    "test:smoke": "node --test \"tests/smoke/smoke_*.mjs\"",
+    "demo": "node demo/server.mjs --demo",
+    "start": "node demo/server.mjs",
     "admin": "vite --config admin.config.js",
     "h5": "uni -p h5",
     "wx": "uni -p mp-weixin",
     "build:admin": "vite build --config admin.config.js",
     "build:h5": "uni build -p h5",
     "build:wx": "uni build -p mp-weixin",
-    "check:wx-release": "node check-release.mjs",
+    "check:wx-release": "node scripts/check-release.mjs",
     "build": "npm run build:admin && npm run build:h5 && npm run build:wx"
   },
   "dependencies": {

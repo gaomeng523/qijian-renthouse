@@ -16,7 +16,7 @@ from bootstrap import credentials, encrypted_phone, PHONE
 key, jwt = credentials()
 parser = argparse.ArgumentParser()
 parser.add_argument('output', type=Path)
-parser.add_argument('--nacos', type=Path, default=Path(os.getenv('NACOS_HOME', 'E:/middleware/nacos')))
+parser.add_argument('--nacos', type=Path, default=os.getenv('NACOS_HOME'), required=not os.getenv('NACOS_HOME'))
 args = parser.parse_args()
 
 
@@ -86,9 +86,9 @@ with tarfile.open(args.output, 'x:gz', compresslevel=1) as bundle:
         put('templates/0%d.sql' % i, sql + '\n')
 
     # 仅修改打包副本中的监听地址，宿主机仍只在回环地址发布。
-    server = (frontend / 'server.mjs').read_text('utf8')
-    put('web/server.mjs', change(server, ".listen(port, '127.0.0.1'", ".listen(port, '0.0.0.0'"))
-    copy(frontend / 'gateway.mjs', 'web/gateway.mjs')
+    server = (frontend / 'demo/server.mjs').read_text('utf8')
+    put('web/demo/server.mjs', change(server, ".listen(port, '127.0.0.1'", ".listen(port, '0.0.0.0'"))
+    copy(frontend / 'demo/gateway.mjs', 'web/demo/gateway.mjs')
     for directory in ('dist/admin', 'dist/build/h5'):
         root = frontend / directory
         if not (root / 'index.html').is_file():

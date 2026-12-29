@@ -104,7 +104,7 @@ services:
       ADMIN_AES_KEY: ${ADMIN_AES_KEY:?}
       GATEWAY: http://gateway:18080
       PORT: 5189
-    command: ["node", "/app/server.mjs"]
+    command: ["node", "/app/demo/server.mjs"]
     volumes: ["./web:/app:ro"]
     ports: ["127.0.0.1:25189:5189"]
     depends_on: [gateway]

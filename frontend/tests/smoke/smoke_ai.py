@@ -10,7 +10,7 @@ import time
 
 from playwright.sync_api import sync_playwright, expect
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @contextmanager
@@ -19,7 +19,7 @@ def server():
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
     env = dict(os.environ, PORT=str(port))
-    args = ['node', 'server.mjs', '--demo']
+    args = ['node', 'demo/server.mjs', '--demo']
     proc = subprocess.Popen(args, env=env, cwd=ROOT)
     try:
         for _ in range(100):

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { display } from './src/shared.js'
+import { display } from '../src/shared.js'
 
 const defaults = [
   [

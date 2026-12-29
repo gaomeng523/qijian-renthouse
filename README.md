@@ -129,8 +129,8 @@ flowchart TB
 ```sh
 python -B -X utf8 tests/run.py
 python -B -X utf8 tests/integration.py
-python frontend/smoke_ai.py
-node frontend/smoke_stream.mjs
+python frontend/tests/smoke/smoke_ai.py
+node frontend/tests/smoke/smoke_stream.mjs
 ```
 
 ### 使用边界与素材许可

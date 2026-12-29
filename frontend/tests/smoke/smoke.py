@@ -1,8 +1,8 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import subprocess,os,time
-os.chdir(Path(__file__).parent)
-server=subprocess.Popen(['node','server.mjs','--demo'],env=dict(os.environ,PORT='5193'))
+os.chdir(Path(__file__).resolve().parents[2])
+server=subprocess.Popen(['node','demo/server.mjs','--demo'],env=dict(os.environ,PORT='5193'))
 url='http://127.0.0.1:5193'
 try:
  with sync_playwright() as p:
