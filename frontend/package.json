@@ -2,6 +2,7 @@
   "name": "qijian",
   "private": true,
   "scripts": {
+    "test:smoke": "node --test \"smoke_*.mjs\"",
     "demo": "node server.mjs --demo",
     "start": "node server.mjs",
     "admin": "vite --config admin.config.js",

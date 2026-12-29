@@ -1,0 +1,45 @@
+name: Integration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mysql-redis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Start disposable databases on loopback
+        run: |
+          set -euo pipefail
+          # AgentFlowIT validates @@port, so the container must listen on the test port.
+          docker run -d --name qj-db -p 127.0.0.1:13306:13306 \
+            -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=renthousejava_dev \
+            mysql:8.0 --port=13306
+          docker run -d --name qj-cache -p 127.0.0.1:16379:6379 redis:7-alpine
+          for attempt in {1..60}; do
+            if docker exec qj-db mysql -h127.0.0.1 -P13306 -uroot renthousejava_dev -e 'SELECT 1' 2>/dev/null; then break; fi
+            sleep 2
+          done
+          docker exec qj-cache redis-cli ping | grep PONG
+          python3 tests/it_schema.py | docker exec -i qj-db mysql --default-character-set=utf8mb4 -h127.0.0.1 -P13306 -uroot renthousejava_dev
+      - name: Verify tenant isolation, slot conflicts, Redis confirmations and RAG
+        working-directory: backend
+        run: >-
+          mvn -B -ntp -pl meng-ai/meng-ai-service,meng-order/meng-order-service -am test
+          '-Dtest=ActionConfirmIT,AgentFlowIT,KnowledgeMysqlIT,OrderAgentMysqlIT'
+          -Dsurefire.failIfNoSpecifiedTests=false
+          -Dai.test.mysql.port=13306 -Dai.test.redis.port=16379
+      - name: Ensure all four suites actually ran
+        run: python3 tests/verify_it.py
+      - name: Remove disposable containers
+        if: always()
+        run: docker rm -f qj-cache qj-db
