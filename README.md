@@ -1,105 +1,139 @@
-# 栖间 · 租房系统
+# 栖间 · 智能租住导购 Agent 与合同排雷混合 RAG 系统
 
-租客用微信小程序或 H5 找房、咨询、预约看房。管理员在网页端统一发布房源、确认预约、回复咨询，跟进签约、账单、报修和退租。
+栖间在找房、咨询、预约看房、签约、账单与报修等交易服务之上构建了 `meng-ai`。租客通过 **多轮 Tool Calling** 找房、对比房源，跨端 SSE 协议将结果流式呈现为卡片。预约采用 **Human-in-the-Loop**，租客确认后才能消费 Redis Lua 单次令牌。
 
-![租客从找房到预约的界面原型](prototype/小程序流程.png)
+合同审查按 Markdown 标题层级组织条款，通过 **Qdrant + MySQL ngram + RRF + 百炼 Rerank** 找到可核对的原文。`ai-eval` 用同一批样本对照在线与离线检索效果，并检查工具调用和写入权限。
 
-## 在线预览
+`Java 17` · `Spring Boot 3.3` · `Spring Cloud Gateway / Nacos / OpenFeign` · `Spring AI 1.0` · `阿里云百炼 (Qwen / text-embedding-v3 / gte-rerank)` · `Qdrant` · `Redis Lua` · `RabbitMQ` · `Vue 3` · `uni-app (微信小程序 & H5)`
 
-| 入口 | 地址 | 访问说明 |
-| --- | --- | --- |
-| 租客端（桌面手机预览） | https://rent.gmenggmeng.cn/preview | 公网开放房源检索、多维筛选、房源详情与界面预览 |
-| 租客端（移动端 H5） | https://rent.gmenggmeng.cn/m/ | 适配手机浏览器直接访问，开放公开房源只读浏览 |
-| 运营管理后台 | https://rent.gmenggmeng.cn/ | 公网开放管理端登录页与静态界面展示 |
+## 界面实机预览
 
-为保护测试数据与百炼模型额度，线上环境的验证码登录、业务写操作及真实 AI 流式调用仅对受控白名单网络开放；完整的双端业务闭环与 AI 找房导购、合同排雷可在本地一键启动演示服务体验。
+### 租客端 · AI 租住顾问
 
-## 快速体验预约流程
+| 语义找房与实时房态推卡 | 多房对比与待确认预约卡 | 合同风险分级与条款溯源 |
+| :---: | :---: | :---: |
+| ![整租房源与快捷操作](docs/assets/ai-guide-houses.png) | ![对比结果与预约确认](docs/assets/ai-guide-confirm.png) | ![风险分级与引用原文](docs/assets/ai-contract-rag.png) |
 
-本机准备 Node.js 和 npm，开发环境使用 Node.js 24。演示模式的数据保存在内存中，重启后复位。
+### 管理端 · AI 运营中心
 
-```sh
-git clone https://github.com/gaomeng523/qijian-renthouse.git
-cd qijian-renthouse/frontend
-npm ci
-npm run build
-npm run demo
+**RAG 双路召回与 Rerank 调试台**　逐条对照向量、关键词和 RRF 名次，查看精排后哪些条款前移。
+
+![四条候选切片的召回得分与排名变化](docs/assets/ai-admin-rag.png)
+
+**TTFT / Token / 降级链路监控看板**　从近七日趋势下钻到调用流水，按场景和状态排查降级请求。
+
+![请求量、首字延迟、用量、费用与调用流水](docs/assets/ai-admin-monitor.png)
+
+### 在线预览
+
+| 入口 | 公网访问范围 |
+| --- | --- |
+| [桌面手机预览](https://rent.gmenggmeng.cn/preview) | 房源检索、筛选和详情 |
+| [移动端 H5](https://rent.gmenggmeng.cn/m/) | 公开房源只读浏览 |
+| [运营管理后台](https://rent.gmenggmeng.cn/) | 登录页与静态界面 |
+
+验证码登录、业务写入与真实模型调用仅向白名单网络开放。在本地运行 `npm run demo` 即可免密钥体验双端。以上截图来自该演示服务，检索分数、用量和费用均为模拟数据。
+
+## 系统架构与核心 AI 工程设计
+
+```mermaid
+flowchart TB
+  M["uni-app 小程序 / H5<br/>UTF-8 跨包 SSE 解码"] --> G["meng-gateway · /ai/**<br/>长超时、无缓冲透传"]
+  A["Vue 3 管理端 · AI 中心"] --> G
+  G --> D["deny-agent-internal<br/>拦截外部直连内部接口"]
+  G --> S["meng-ai · 会话与场景路由"]
+  S --> T["HouseGuideTools · 4 个 @Tool"]
+  T --> F["Qdrant 硬条件预过滤"]
+  F --> H["meng-house 回查上架状态与价格"]
+  H --> C["租客确认预约草稿<br/>Redis ai:confirm:* · Lua 单次消费"]
+  C --> O["meng-order 事务内复核房态与档期"]
+  K["MarkdownHierarchyChunker<br/>三级标题树与滑窗切片"] --> V["Qdrant 稠密向量"]
+  K --> W["MySQL ngram / LOCATE"]
+  S --> R["租务与合同检索"]
+  R --> V
+  R --> W
+  V --> B["RRF(k=60) 融合"]
+  W --> B
+  B --> E["百炼 gte-rerank 精排<br/>风险分级与原文引用"]
+  S -.-> P["异步提取租客画像<br/>ai_tenant_profile"]
+  S -.-> L["缺少密钥或向量库异常<br/>降级与审计 · ai_invocation_log"]
+  U["meng-house 事务提交后"] --> Q["RabbitMQ 房源变更事件"]
+  Q --> I["回查房源并增量同步向量"]
+  I -.-> F
 ```
 
-1. 打开[租客端预览](http://127.0.0.1:5188/preview)，选一套房，点击「预约看房」，用体验账号登录，选择时段并提交。
-2. 打开[管理后台](http://127.0.0.1:5188/)，登录后在预约列表内确认刚才的申请。
-3. 回到租客端刷新预约记录，查看状态变化。请使用虚构资料。
+- **房态与价格实时回源**。向量检索先按预算、区域等硬条件缩小候选集，展示前向房源服务核对当前价格和上架状态，避免旧索引误导租客。
+- **模型无预约写权限**。四个工具只负责找房、对比、查档期和生成草稿。确认接口校验身份，Lua 原子消费令牌，订单服务在事务内再次检查房态与时段冲突。
+- **检索结果可解释**。切片保留章节路径，RRF 按两路名次融合，精排后返回原文和匹配分。运营端可逐条检查召回与重排差异。
+- **跨端流式解码与降级**。客户端保留跨包的 UTF-8 字节与未完成事件，按 SSE 事件更新文本和卡片。模型不可用时回退到本地规则，向量检索异常时保留数据库检索，并记录调用状态。
 
-![管理端预约列表原型](prototype/05-预约管理.png)
+## 消融评测与工程验证
 
-## AI 智能租住顾问与 RAG 运营中心
+`ai-eval` 使用 **50 条同域人工样本**，包含 25 道租务题和 25 条导购与安全对话，无独立留出集。在线组使用百炼 `text-embedding-v3` 与 `gte-rerank`，离线组使用确定性模拟向量与重排，供无密钥 CI 回归。
 
-沿用上面的演示服务，打开租客端和管理后台。演示使用内存数据和本地规则，无需模型密钥。检索分数、费用和调用统计为模拟数据。
+| 模式 | 检索方案 | Recall@3 | Recall@5 | MRR@5 | 找房硬约束满足率（整次 / 单卡） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 百炼在线 | Keyword-Only | 80.00% | 84.00% | 0.6967 | 0.00% / 38.64% |
+| 百炼在线 | Vector-Only | 92.00% | 100.00% | 0.9000 | 0.00% / 33.33% |
+| 百炼在线 | Metadata-Filter + Hybrid-RRF(k=60) + Rerank | **96.00%** | **100.00%** | **0.9280** | **91.67% / 100.00%** |
+| 离线基准 | Keyword-Only | 80.00% | 84.00% | 0.6967 | 0.00% / 38.64% |
+| 离线基准 | Vector-Only | 92.00% | 92.00% | 0.7733 | 0.00% / 25.00% |
+| 离线基准 | Metadata-Filter + Hybrid-RRF(k=60) + Rerank | **100.00%** | **100.00%** | **0.9467** | **91.67% / 100.00%** |
 
-1. **找房与对比**　在首页点「AI 找房」，用体验租客账号登录。选「4500 元以内整租」，再点「对比前两套」，查看月租、单价和设施差异。
-2. **确认预约**　输入「帮我约明天下午 3 点看第一套」。核对房源和时间，点「确认预约」后，在后台「看房预约」查看记录。需要人工协助时，可将对话摘要转给管家。
-3. **合同排雷**　切换到租务模式，解读示例租约，或粘贴「提前退租一律不退押金」等虚构条款，展开引用核对出处。
-4. **调试召回**　在后台「AI 中心 → RAG 召回调试」输入「提前退租违约金」，点「测试检索」，对照关键词和向量召回、RRF 融合及重排后的名次。监控看板可查看工具调用、耗时和降级记录。
+在线完整方案与纯向量的 Recall@5 持平，Recall@3 提高 4 个百分点。找房按整次计分时，结果须非空且每套都合规。完整方案有 **11/12** 次达标，实际返回的 **22/22** 张卡片全部合规。
 
-真实服务通过 Spring AI 调用百炼模型，以 SSE 返回进度、房源卡和引用。房源变更通过 RabbitMQ 同步到 Qdrant。预约提交前由订单服务复核房态与档期。详见[演示与联调手册](docs/04-本地部署联调与演示操作手册.md)。
+**工具与权限验证**　20 条业务对话的末轮工具与动作同时正确 20/20，槽位正确 73/75（97.33%）。5 条对抗请求全部拦截或仅生成草稿（5/5，100%），越权写入为零。
 
-## 仓库导航
+三组均固定本地路由与 `HouseGuideTools`，调用真实 `ActionConfirmManager`，Feign、存储和 Redis 执行边界使用测试替身。该结果仅衡量本地链路，无法推断在线模型的工具选择准确率。`ActionConfirmIT` 单独验证真实 Redis 下 16 路并发消费同一令牌仅成功一次。`qwen-plus` 流式耗时见[全集群真机联调验收报告](docs/05-本地全集群真机联调验收报告.md)。
+
+在仓库根目录执行 `.\ai-eval\run-eval.ps1`。配置 `DASHSCOPE_API_KEY` 后执行 `.\ai-eval\run-eval.ps1 -Mode Online`。
+
+[离线报告](ai-eval/reports/AI离线评测与消融实验报告.md) · [在线报告](ai-eval/reports/online/AI在线评测与消融实验报告.md) · [评测说明](ai-eval/README.md)
+
+## 工程边界与仓库导航
+
+基础交易微服务（`meng-gateway`、`meng-admin`、`meng-portal`、`meng-house`、`meng-chat`、`meng-order`、`meng-file`）提供房源、咨询、预约、签约、账单与报修能力。在此基础上独立构建 `meng-ai` 智能体与混合 RAG 服务、跨服务内部鉴权与预约确认契约、租客端流式界面和管理端 AI 中心，重构双端视觉与状态契约，并建立 `ai-eval` 评测与 `tests` 自动化联调体系。
 
 | 目录 | 内容 |
 | --- | --- |
-| [backend](backend) | Java 17、Spring Boot 3.3、Spring Cloud、MyBatis，按业务拆分服务和公共模块 |
-| [backend/meng-ai](backend/meng-ai) | AI 接口与服务、导购工具、租务检索、租客画像及调用审计 |
-| [ai-eval](ai-eval) | 50 条评测样本、三组消融实验、离线与在线报告 |
-| [docs](docs) | 规划、产品需求（PRD）、技术架构、部署联调与验收报告 |
-| [frontend/admin](frontend/admin) | Vue 3 管理后台 |
-| [frontend/src](frontend/src) | uni-app 租客端，共用微信小程序与 H5 业务代码 |
-| [prototype](prototype) | 交互原型、流程截图与[设计说明](prototype/设计说明.md) |
-| [tests](tests) | 业务回归、临时数据库、浏览器和小程序请求测试 |
+| [backend/meng-ai](backend/meng-ai) | 导购工具、确认令牌、知识检索及调用审计 |
+| [backend](backend) | 网关、交易服务、初始化与部署 |
+| [ai-eval](ai-eval) | 样本、消融实验与报告 |
+| [frontend/src](frontend/src) | 微信小程序与 H5 |
+| [frontend/admin](frontend/admin) | Vue 3 运营后台 |
+| [docs](docs) | 规划、需求、架构、部署与验收 |
+| [tests](tests) | 回归与集成测试 |
+| [prototype](prototype) | 双端原型与设计说明 |
 
-后端通过 `meng-gateway` 转发请求，`meng-admin` 和 `meng-portal` 分别处理管理端及租客身份。`meng-house` 负责房源和看房，`meng-chat` 处理咨询，`meng-order` 处理租赁、账单和报修。另有文件服务和微服务模板。详见[后端开发规范](backend/docs/后端开发风格与规范.md)。
+## 快速体验与本地联调
 
-## 连接 Java 服务
+### 30 秒免密钥体验双端与 AI 闭环
 
-在仓库根目录执行以下命令。Maven 使用 JDK 17。`-DskipTests` 仍会编译测试代码，避免在未配置隔离环境时启动 Spring 测试。
+在 `frontend` 目录执行 `npm ci && npm run build && npm run demo`。30 秒指完成构建后启动并打开页面的时间。双端共享 Node 进程内存，重启后复位。
+
+1. 打开[租客端](http://127.0.0.1:5188/preview)，进入「AI 找房」，用体验租客账号登录，选择 4500 元以内整租，再点「对比前两套」。
+2. 输入「帮我约明天下午3点看第一套」，核对信息后点「确认预约」。进入[演示后台](http://127.0.0.1:5188/)，在「看房预约」核对新增记录。
+3. 切换到「租务 / 合同排雷」，粘贴虚构条款，点「开始审查」，展开规则出处核对原文。
+4. 在后台「AI 中心」打开「RAG 召回调试」，点「测试检索」，对照融合与精排名次。
+
+### 连接全套 Java 微服务与中间件
+
+在 `backend` 目录执行 `mvn -B -ntp package -DskipTests`。新环境按[本地初始化步骤](backend/deploy/local/README-local.md)准备数据库、中间件与配置，存量环境按[增量联调手册](docs/04-本地部署联调与演示操作手册.md)接入 AI 服务。
+
+[Docker Compose 单机试用](backend/deploy/single/README.md) · [前端与微信小程序构建说明](frontend/README.md)
+
+### 自动化回归测试
+
+在仓库根目录运行。浏览器测试需要前端构建产物、Python Playwright 和 Chrome。
 
 ```sh
-cd backend
-mvn -B -ntp package -DskipTests
-cd ..
-```
-
-- **手动联调**请按[本地初始化步骤](backend/deploy/local/README-local.md)生成独立密钥和种子数据，启动 MySQL、Redis、RabbitMQ、Nacos 及 Java 服务。
-- **单机试用**可参考 [Docker Compose 打包与启动](backend/deploy/single/README.md)。仅在回环地址提供 Web 服务。
-- **微信开发者工具**导入 `frontend/dist/build/mp-weixin`。真机需配置自己的 AppID 和 HTTPS 域名，构建参数见[前端说明](frontend/README.md)。
-
-## 一键运行消融评测
-
-准备 JDK 17、Maven 和 Node.js，在仓库根目录运行。默认离线模式不访问模型或业务库。首次缺少 Maven 依赖时，追加 `-ResolveDependencies`。
-
-```powershell
-.\ai-eval\run-eval.ps1
-```
-
-在 25 道租务题上，离线 Recall@5 从纯向量的 92% 提升到混合召回与重排的 100%。另外 25 条导购与安全对话用于检查工具选择、参数和权限。离线评测使用模拟向量与重排，样本规模有限。可对照[离线报告](ai-eval/reports/AI离线评测与消融实验报告.md)、[在线报告](ai-eval/reports/online/AI在线评测与消融实验报告.md)和[评测方法](ai-eval/README.md)。
-
-## 测试
-
-下列脚本按 Windows 编写。先完成 Java 和前端构建，设置 `JAVA_HOME` 指向 JDK 17。离线检查可直接在仓库根目录运行。
-
-```powershell
 python -B -X utf8 tests/run.py
-```
-
-完整联调需要 Python 3.10+、Node.js、Chrome，以及独立安装的中间件。`MYSQL_TEST_HOME` 指向 MySQL 8.0 安装目录，`REDIS_TEST_EXE` 指向 redis-server.exe，`MIDDLEWARE_HOME` 下应含 `erlang`、`rabbitmq_server-3.13.7` 和 `nacos`（2.2.3）目录。使用无代理干扰的本地回环网络。
-
-```powershell
-python -m pip install pymysql cryptography playwright websockets
 python -B -X utf8 tests/integration.py
+python frontend/smoke_ai.py
+node frontend/smoke_stream.mjs
 ```
 
-脚本新建临时数据目录，检查端口并验证中间件指向，运行数据库升级、验证码、预约、双向聊天、订单、账单和退租等测试，退出时关闭临时服务。微信端检查使用编译产物的请求封装，真机体验仍需开发者工具。
-
-## 使用边界
+### 使用边界与素材许可
 
 本项目提供开发与演示配置。短信使用限定测试号码，支付为模拟记账。OSS、地图、微信和真实短信需要自行申请并配置。示例配置、测试验证码和免鉴权的本地中间件仅限隔离环境。请勿上传真实数据、部署包或密钥。
 
