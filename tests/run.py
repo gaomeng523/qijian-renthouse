@@ -2,15 +2,14 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+from toolchain import executable
 import os
 import subprocess
 import sys
 
 here = Path(__file__).resolve().parent
 repo = here.parent / "backend"
-java = Path(os.environ.get("JAVA_HOME", "E:/jdk")) / "bin/java.exe"
-if not java.is_file():
-    java = Path("E:/jdk/bin/java.exe")
+java = executable('java', home='JAVA_HOME')
 with TemporaryDirectory(dir=here) as tmp:
     folder = Path(tmp)
     classes = folder / "classes"

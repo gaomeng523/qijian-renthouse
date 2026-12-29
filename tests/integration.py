@@ -13,6 +13,7 @@ import sys
 import time
 import urllib.request
 import pymysql
+from toolchain import executable, mysql_home
 
 here = Path(__file__).resolve().parent
 repo = here.parent / 'backend'
@@ -20,10 +21,23 @@ ui = here.parent / 'frontend'
 local = repo / 'deploy/local'
 sys.path.insert(0, str(local))
 from bootstrap import credentials, seed
-middleware = Path(os.getenv('MIDDLEWARE_HOME', 'E:/middleware'))
-mysql = Path(os.getenv('MYSQL_TEST_HOME', 'C:/Program Files/MySQL/MySQL Server 8.0'))
-java = Path(os.getenv('JAVA_HOME', 'E:/jdk')) / 'bin/java.exe'
-redis = Path(os.getenv('REDIS_TEST_EXE', 'C:/Program Files/Redis/redis-server.exe'))
+if not os.getenv('MIDDLEWARE_HOME'):
+    raise SystemExit('Set MIDDLEWARE_HOME to the directory containing nacos, erlang and rabbitmq_server-3.13.7')
+middleware = Path(os.environ['MIDDLEWARE_HOME']).resolve()
+mysql, mysqld = mysql_home()
+client = executable('mysql', home='MYSQL_TEST_HOME')
+java = executable('java', home='JAVA_HOME')
+redis = executable('redis-server', override='REDIS_TEST_EXE')
+erlang = Path(os.getenv('ERLANG_HOME', middleware / 'erlang'))
+rabbit = Path(os.getenv('RABBITMQ_HOME', middleware / 'rabbitmq_server-3.13.7')) / 'sbin'
+
+
+def broker_command(name):
+    if os.name == 'nt':
+        return ['cmd.exe', '/c', str(rabbit / (name + '.bat'))]
+    return [str(rabbit / name)]
+
+
 host = '127.0.0.1'
 ports = {'mysql':13327, 'redis':16387, 'nacos':18848, 'rabbit':15677, 'ui':15189,
          'gateway':28080,'admin':28081,'portal':28083,'house':28084,'chat':28086,'order':28087}
@@ -62,7 +76,7 @@ def start(name,args,**env):
 
 
 def init_database():
-    opts=[mysql/'bin/mysqld.exe','--no-defaults','--basedir='+str(mysql),
+    opts=[mysqld,'--no-defaults','--basedir='+str(mysql),
           '--datadir='+str(work/'data'),'--skip-log-bin','--innodb-buffer-pool-size=64M',
           '--secure-file-priv=NULL','--console']
     with (work/'init.log').open('wb') as log:
@@ -101,7 +115,7 @@ VALUES (1,11,22,'hello'),(1,22,11,'reply');
             if 'send-message: false' not in sql:
                 raise RuntimeError('Requires local SMS mode')
         with (work/'seed.log').open('ab') as log:
-            result=subprocess.run([mysql/'bin/mysql.exe','--no-defaults','--host='+host,'--port='+str(ports['mysql']),
+            result=subprocess.run([client,'--no-defaults','--host='+host,'--port='+str(ports['mysql']),
                 '--user=root','--default-character-set=utf8mb4'],cwd=work,env=dict(os.environ,MYSQL_PWD=password),
                 input=sql.encode(),stdout=log,stderr=subprocess.STDOUT)
             if result.returncode: raise RuntimeError('Failed seeding '+f.name)
@@ -124,10 +138,12 @@ def start_stack():
     init_database()
     start('redis',[redis,'--port',str(ports['redis']),'--bind',host,'--save','','--appendonly','no'])
     os.environ['ERL_EPMD_PORT']='14369'
-    start('epmd',[next((middleware/'erlang').glob('erts-*/bin/epmd.exe')),'-address',host,'-port','14369'])
+    pattern = 'erts-*/bin/epmd.exe' if os.name == 'nt' else 'erts-*/bin/epmd'
+    epmd = next(erlang.glob(pattern), None) or executable('epmd', home='ERLANG_HOME')
+    start('epmd',[epmd,'-address',host,'-port','14369'])
     require(lambda:running(14369),'Erlang')
-    start('rabbit',['cmd.exe','/c',str(middleware/'rabbitmq_server-3.13.7/sbin/rabbitmq-server.bat')],
-          ERLANG_HOME=str(middleware/'erlang'),RABBITMQ_BASE=str(work/'broker'),RABBITMQ_NODENAME='qijiantest@localhost',
+    start('rabbit',broker_command('rabbitmq-server'),
+          ERLANG_HOME=str(erlang),RABBITMQ_BASE=str(work/'broker'),RABBITMQ_NODENAME='qijiantest@localhost',
           RABBITMQ_NODE_PORT=str(ports['rabbit']),RABBITMQ_NODE_IP_ADDRESS=host,RABBITMQ_DIST_PORT='35677')
     home=work/'nacos'
     shutil.copytree(middleware/'nacos/conf',home/'conf')
@@ -179,8 +195,8 @@ def cleanup():
         if p.poll() is not None: continue
         if name=='rabbit':
             with contextlib.suppress(Exception):
-                subprocess.run(['cmd.exe','/c',str(middleware/'rabbitmq_server-3.13.7/sbin/rabbitmqctl.bat'),'shutdown'],
-                    cwd=work,env=dict(os.environ,ERLANG_HOME=str(middleware/'erlang'),RABBITMQ_BASE=str(work/'broker'),
+                subprocess.run([*broker_command('rabbitmqctl'),'shutdown'],
+                    cwd=work,env=dict(os.environ,ERLANG_HOME=str(erlang),RABBITMQ_BASE=str(work/'broker'),
                     RABBITMQ_NODENAME='qijiantest@localhost'),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20)
         if name=='mysql':
             with contextlib.suppress(Exception):

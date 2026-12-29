@@ -9,7 +9,8 @@ import time
 import pymysql
 
 here = Path(__file__).resolve().parent
-mysql = Path(os.environ.get("MYSQL_TEST_HOME", "C:/Program Files/MySQL/MySQL Server 8.0"))
+from toolchain import mysql_home
+mysql, mysqld = mysql_home()
 schema = here.parent / "backend/deploy/local/sql"
 
 
@@ -19,7 +20,7 @@ def run(java, cp, tmp):
         port = sock.getsockname()[1]
     with TemporaryDirectory() as work:
         data = Path(work) / "data"
-        opts = [mysql / "bin/mysqld.exe", "--no-defaults", "--basedir=" + str(mysql),
+        opts = [mysqld, "--no-defaults", "--basedir=" + str(mysql),
                 "--datadir=" + str(data), "--skip-log-bin", "--innodb-buffer-pool-size=32M",
                 "--secure-file-priv=NULL", "--console"]
         subprocess.run([*opts, "--initialize-insecure"], check=True, cwd=work, timeout=90)

@@ -6,6 +6,10 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.FatalBeanException;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 public class BeanUtilTests {
@@ -40,12 +44,14 @@ public class BeanUtilTests {
     }
 
     @Test
-    void copyfail2() {
+    void rejectsNullIdForPrimitiveTarget() {
         SourcePoJo sourcePoJo = new SourcePoJo();
         sourcePoJo.setUsername("meng");
         TargetPoJo2 targetPoJo2 = new TargetPoJo2();
-        BeanUtils.copyProperties(sourcePoJo,targetPoJo2);
-        System.out.println(targetPoJo2);
+        // 源对象的 Long id 为空，目标的 long 类型不能接收 null。
+        FatalBeanException failure = assertThrows(FatalBeanException.class,
+                () -> BeanUtils.copyProperties(sourcePoJo, targetPoJo2));
+        assertInstanceOf(IllegalArgumentException.class, failure.getCause());
     }
 
     //2. 底层实现为反射拷贝效率低

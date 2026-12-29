@@ -1,6 +1,6 @@
 param(
     [ValidateSet('Offline','Online','Auto')][string]$Mode = 'Offline',
-    [string]$Maven = 'mvn.cmd',
+    [string]$Maven = $(if ($env:OS -eq 'Windows_NT') { 'mvn.cmd' } else { 'mvn' }),
     [switch]$ResolveDependencies
 )
 $ErrorActionPreference = 'Stop'
