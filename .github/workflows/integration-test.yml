@@ -37,7 +37,7 @@ jobs:
           mvn -B -ntp -pl meng-ai/meng-ai-service,meng-order/meng-order-service -am test
           '-Dtest=ActionConfirmIT,AgentFlowIT,KnowledgeMysqlIT,OrderAgentMysqlIT'
           -Dsurefire.failIfNoSpecifiedTests=false
-          -Dai.test.mysql.port=13306 -Dai.test.redis.port=16379
+          -Dai.test.mysql.port=13306 -Dai.test.redis.port=16379 -Dspring.cloud.nacos.config.enabled=false -Dspring.cloud.nacos.discovery.enabled=false
       - name: Ensure all four suites actually ran
         run: python3 tests/verify_it.py
       - name: Remove disposable containers
